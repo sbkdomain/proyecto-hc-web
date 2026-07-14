@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto HC web</title>
+    <!-- CSS de Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Fuente Google: Quicksand -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* TEMA Y TIPOGRAFÍA */
+        body { background-color: #0b121e; color: #e0e0e0; font-family: 'Quicksand', sans-serif; height: 100vh; overflow: hidden; margin: 0; }
+        
+        .watermark-sbk { position: fixed; bottom: 15px; right: 20px; font-size: 0.85rem; font-weight: 700; color: rgba(32, 201, 151, 0.35); z-index: 9999; pointer-events: none; user-select: none; letter-spacing: 2px; text-transform: uppercase; font-family: Arial, sans-serif; }
+
+        .wrapper { display: flex; width: 100%; height: 100vh; overflow: hidden; }
+
+        .sidebar { width: 25%; flex-shrink: 0; background: linear-gradient(180deg, #113026 0%, #0a1f17 100%); border-right: 2px solid #20c997; height: 100vh; box-shadow: 5px 0 15px rgba(0,0,0,0.5); overflow-y: auto; padding-top: 20px; padding-bottom: 100px; transition: transform 0.3s ease, width 0.3s ease; z-index: 1050; }
+        .sidebar.collapsed { transform: translateX(-100%); width: 0; border: none; }
+
+        .content-area { flex-grow: 1; width: 75%; background: linear-gradient(180deg, #0b121e 0%, #05080e 100%); height: 100vh; overflow-y: auto; padding: 40px; transition: width 0.3s ease; }
+
+        .toggle-btn { position: sticky; top: 0px; background-color: #0b121e; border: 2px solid #20c997; border-radius: 12px; padding: 8px 14px; color: #20c997; cursor: pointer; transition: all 0.3s; margin-bottom: 25px; z-index: 1020; box-shadow: 0 4px 10px rgba(0,0,0,0.5); display: inline-flex; align-items: center; justify-content: center; }
+        .toggle-btn:hover { background-color: #20c997; color: #121212; }
+
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 1040; backdrop-filter: blur(2px); transition: opacity 0.3s; }
+        .sidebar-overlay.active { display: block; }
+
+        @media (max-width: 992px) {
+            .sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100vh; transform: none; transition: left 0.3s ease; }
+            .sidebar.active { left: 0; }
+            .content-area { width: 100%; padding: 20px; }
+        }
+
+        .brand-section { border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 20px; text-align: center; }
+        .brand-section h4 { color: #20c997; font-weight: 700; margin: 0; font-size: 1.5rem; }
+
+        .nav-pills .nav-link { color: #a0a0a0; font-weight: 700; border-radius: 15px; margin-bottom: 8px; padding: 12px 20px; transition: all 0.3s; font-size: 1.1rem; cursor: pointer;}
+        .nav-pills .nav-link:hover { background-color: rgba(32, 201, 151, 0.1); color: #20c997; transform: translateX(5px); }
+        .nav-pills .nav-link.active { background-color: #20c997; color: #121212 !important; font-weight: 700; box-shadow: 0 4px 10px rgba(32, 201, 151, 0.4); }
+        
+        .nav-tabs .nav-link.active { border-bottom: 2px solid #4dabf7 !important; color: #ffffff !important; }
+
+        .menu-title { font-size: 0.9rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-top: 20px; margin-bottom: 10px; padding-left: 10px; font-weight: 700; }
+
+        .glass-panel { background: rgba(30, 30, 30, 0.4); backdrop-filter: blur(10px); border: 1px solid rgba(32, 201, 151, 0.2); border-radius: 25px; padding: 35px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); animation: fadeIn 0.4s ease-in-out; }
+        @media (max-width: 768px) { .glass-panel { padding: 20px; } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .form-control, .form-select { background-color: #111a22; color: #ffffff; border: 1px solid #1f2f40; border-radius: 25px; padding: 12px 20px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3); transition: all 0.3s; font-family: 'Quicksand', sans-serif; font-size: 1.05rem; font-weight: 600; }
+        textarea.form-control { border-radius: 20px; }
+        .form-control:focus, .form-select:focus { background-color: #162430; color: #fff; border-color: #20c997; box-shadow: 0 0 15px rgba(32, 201, 151, 0.4); transform: translateY(-2px); }
+        .form-control:disabled { background-color: #0b121e; color: #888;}
+        option { background-color: #111a22; color: #ffffff; }
+        
+        .form-label { font-weight: 700; color: #ffffff; padding-left: 10px; font-size: 1.05rem; }
+        ::placeholder { color: #ffffff !important; opacity: 0.4 !important; font-weight: 400; }
+
+        .btn-primary { background-color: #20c997; border-color: #20c997; color: #121212; font-weight: 700; border-radius: 25px; padding: 10px 40px; box-shadow: 0 4px 10px rgba(32, 201, 151, 0.3); font-size: 1.1rem;}
+        .btn-primary:hover { background-color: #17a589; border-color: #17a589; color: #fff; transform: translateY(-2px); }
+        .btn-outline-light { border-radius: 25px; font-weight: 700; }
+        .btn-secondary-custom { background-color: #1f2f40; color: #fff; border-radius: 25px; padding: 8px 30px; border: none; transition: 0.3s; font-weight: 700; font-size: 1rem;}
+        .btn-secondary-custom:hover { background-color: #20c997; color: #121212; }
+
+        /* Lienzos */
+        .btn-outline-danger { color: #ff6b6b; border-color: #ff6b6b; font-weight: 700;}
+        .btn-outline-danger:hover, .btn-check:checked + .btn-outline-danger { background-color: #ff6b6b; color: #fff; }
+        .btn-outline-primary { color: #4dabf7; border-color: #4dabf7; font-weight: 700;}
+        .btn-outline-primary:hover, .btn-check:checked + .btn-outline-primary { background-color: #4dabf7; color: #fff; }
+        .btn-outline-dark { color: #adb5bd; border-color: #adb5bd; font-weight: 700;}
+        .btn-outline-dark:hover, .btn-check:checked + .btn-outline-dark { background-color: #495057; border-color: #495057; color: #fff; }
+        .btn-outline-warning { color: #fcc419; border-color: #fcc419; font-weight: 700;}
+        .btn-outline-warning:hover, .btn-check:checked + .btn-outline-warning { background-color: #fcc419; color: #121212; }
+
+        /* SCROLL Y ZOOM FLUIDO */
+        .canvas-wrapper {
+            width: 100%; max-width: 900px; height: 450px; overflow: auto; border: 3px solid #20c997; border-radius: 15px;
+            background-color: #ffffff; box-shadow: 0 8px 20px rgba(0,0,0,0.5); margin: 0 auto; position: relative; cursor: crosshair;
+            display: block; 
+        }
+        .canvas-wrapper::-webkit-scrollbar { width: 12px; height: 12px; }
+        .canvas-wrapper::-webkit-scrollbar-thumb { background: #20c997; border-radius: 10px; border: 3px solid #ffffff; }
+        
+        .canvas-wrapper.mano-mode { cursor: grab; }
+        .canvas-wrapper.mano-mode:active { cursor: grabbing; }
+        .canvas-wrapper.texto-mode { cursor: text; }
+
+        canvas.lienzo-dibujo {
+            background-size: 100% 100%; background-repeat: no-repeat; 
+            width: 900px; height: 450px; display: block;
+            margin: 0 auto; 
+            transition: width 0.15s ease, height 0.15s ease;
+        }
+
+        .table { --bs-table-bg: transparent; color: #e0e0e0; font-family: 'Quicksand', sans-serif; font-size: 1.05rem; }
+        .table thead th { border-bottom: 2px solid #20c997; color: #20c997; font-weight: 700; text-transform: uppercase; font-size: 0.95rem;}
+        .table td { border-bottom: 1px solid #333; color: #ffffff; vertical-align: middle; }
+        .table-hover tbody tr:hover td { background-color: rgba(32, 201, 151, 0.1); color: #20c997; }
+        .fila-paciente { transition: background-color 0.2s; cursor: pointer; }
+
+        .section-title { color: #20c997; font-weight: 700; border-bottom: 2px dashed #1f2f40; padding-bottom: 10px; margin-bottom: 25px; font-size: 2rem; }
+        .sub-title { color: #20c997; font-size: 1.25rem; font-weight: 700; margin-bottom: 15px; border-bottom: 1px solid #1f2f40; padding-bottom: 5px; }
+
+        .modal-content { background: #0b121e; border: 2px solid #20c997; border-radius: 20px; font-family: 'Quicksand', sans-serif; }
+        .modal-header { border-bottom: 2px solid #20c997; }
+        .label-ficha { color: #20c997; font-weight: 700; font-size: 1.05rem; margin-bottom: 2px; display: block;}
+        .text-ficha { font-size: 1.1rem; font-weight: 600; }
+
+        /* Tarjetas de Información */
+        .info-card { background-color: #111a22; border: 1px solid #1f2f40; border-radius: 15px; padding: 25px; margin-bottom: 25px; transition: transform 0.3s; }
+        .info-card:hover { border-color: #20c997; transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+        .info-card h4 { color: #20c997; font-weight: 700; border-bottom: 1px dashed #1f2f40; padding-bottom: 10px; margin-bottom: 15px; }
+        .info-card h5 { color: #4dabf7; font-weight: 700; margin-top: 15px; }
+        .info-card ul { padding-left: 20px; }
+        .info-card li { margin-bottom: 8px; }
+        .ref-box { background-color: #05080e; border-left: 4px solid #4dabf7; padding: 15px; border-radius: 0 10px 10px 0; margin-top: 20px; font-size: 0.9rem;}
+
+        /* Estilo para el botón de lápiz de firma */
+        .btn-lapiz-activo { background-color: #20c997 !important; border-color: #20c997 !important; color: #121212 !important; box-shadow: 0 0 10px rgba(32, 201, 151, 0.5); }
+
+        /* CSS de Impresión Dinámico y Global */
+        @media print {
+            /* Reglas crìticas para obligar a imprimir fondos CSS de los odontogramas */
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+            
+            body, html { background: white !important; height: auto !important; overflow: visible !important; }
+            body * { visibility: hidden; }
+            
+            .modal.show, .modal.show * { visibility: visible; }
+            .modal.show {
+                position: absolute !important; left: 0; top: 0; margin: 0 !important; padding: 0 !important;
+                width: 100% !important; height: auto !important; overflow: visible !important;
+                background: white !important; border: none;
+            }
+            .modal-dialog { max-width: 100% !important; width: 100% !important; margin: 0 !important; transform: none !important; }
+            .modal-content { border: none !important; background: white !important; color: black !important; overflow: visible !important; box-shadow: none !important; }
+            .modal-body { overflow: visible !important; padding: 0 !important; }
+            
+            .text-white, .text-e0e0e0, .text-light, h6, span { color: black !important; text-shadow: none !important; }
+            .bg-dark, .glass-panel, .p-4.rounded, .p-3.rounded { background-color: transparent !important; border: 1px solid #ccc !important; }
+            .label-ficha, .section-title, .sub-title { color: black !important; border-color: #ccc !important; }
+            
+            .btn, .modal-footer, .btn-close, .watermark-sbk { display: none !important; }
+            
+            .page-break { page-break-after: always; }
+            .page-break-inside-avoid { page-break-inside: avoid; }
+            .img-fluid { max-width: 100%; height: auto; page-break-inside: avoid; }
+            .adjunto-img { border: 1px solid #ccc; margin: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="watermark-sbk">SBKDOMAIN</div>
+
+    <div class="wrapper">
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+        
+        <div class="sidebar" id="sidebar">
+            <div class="brand-section">
+                <!-- Se forzaron las dimensiones en línea para evitar desbordes -->
+                <img src="https://i.ibb.co/nMGH9P10/5bb4026f-a7b4-4b97-ba5e-37a675c68347.png" alt="Logo" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 10px; filter: drop-shadow(0 0 5px #20c997);">
+                <h4>Proyecto HC web</h4>
+            </div>
+
+            <ul class="nav nav-pills flex-column" id="menuLateral" role="tablist">
+                <div class="menu-title">Historia Clínica</div>
+                <li class="nav-item"><a class="nav-link active" id="tab-consentimiento" data-bs-toggle="pill" href="#pane-consentimiento">Consentimiento</a></li>
+                <li class="nav-item"><a class="nav-link" id="tab-anamnesis" data-bs-toggle="pill" href="#pane-anamnesis">I. Anamnesis</a></li>
+                <li class="nav-item"><a class="nav-link" id="tab-examen" data-bs-toggle="pill" href="#pane-examen">II. Examen Clínico</a></li>
+                <li class="nav-item"><a class="nav-link" id="tab-examenes" data-bs-toggle="pill" href="#pane-examenes">III. Ayuda Diagnóstica</a></li>
+                <li class="nav-item"><a class="nav-link" id="tab-diagnostico" data-bs-toggle="pill" href="#pane-diagnostico">IV. Diagnóstico</a></li>
+
+                <div class="menu-title mt-4">Gestión</div>
+                <li class="nav-item"><a class="nav-link" id="tab-citas" data-bs-toggle="pill" href="#pane-citas">Citas</a></li>
+                <li class="nav-item"><a class="nav-link" id="tab-pacientes" data-bs-toggle="pill" href="#pane-pacientes">Base de Datos</a></li>
+
+                <!-- Sección Informativa Unificada -->
+                <div class="menu-title mt-4">Sección informativa</div>
+                <li class="nav-item"><a class="nav-link" id="tab-promocion" data-bs-toggle="pill" href="#pane-promocion">Promoción de la salud bucal</a></li>
+            </ul>
+        </div>
+
+        <div class="content-area" id="contentArea">
+            <button class="toggle-btn" onclick="toggleSidebar()" title="Mostrar/Ocultar Menú">
+                <svg viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            
+            <form id="formHistoria" novalidate>
+                <input type="hidden" id="editIndex" value="-1">
+                <div class="tab-content" id="contenidoPrincipal">
+                    
+                    <!-- PESTAÑA 0: CONSENTIMIENTO INFORMADO -->
+                    <div class="tab-pane fade show active glass-panel" id="pane-consentimiento" role="tabpanel">
+                        <h2 class="section-title">Consentimiento Informado</h2>
+                        <div class="p-4 rounded mb-4" style="background-color: #111a22; border: 1px solid #1f2f40;">
+                            <p style="font-size: 1.1rem; line-height: 1.6; color: #ccc;">
+                                Por el presente documento, declaro que he sido informado de manera clara y comprensible sobre los procedimientos clínicos a realizarse. Otorgo mi consentimiento expreso para que mis datos personales, historial clínico y registros fotográficos/radiográficos sean utilizados con fines estrictamente académicos y de estudio, garantizando en todo momento el anonimato y la confidencialidad de mi identidad de acuerdo con la normativa legal vigente.
+                            </p>
+                        </div>
+                        
+                        <div class="form-check mb-4 d-flex justify-content-center align-items-center">
+                            <input class="form-check-input" type="checkbox" id="aceptoConsentimiento" style="transform: scale(1.5); margin-right: 15px;">
+                            <label class="form-check-label text-white fw-bold fs-5" for="aceptoConsentimiento">Acepto los términos</label>
+                        </div>
+                        
+                        <!-- Contenedor centrado para nombre y firma -->
+                        <div class="d-flex flex-column align-items-center mt-5">
+                            <div class="mb-4" style="width: 100%; max-width: 450px;">
+                                <label class="form-label text-center w-100">Nombre del Paciente</label>
+                                <input type="text" class="form-control text-center transition" id="nombreConsentimiento" placeholder="Escriba nombre completo" disabled required>
+                            </div>
+                            
+                            <div style="width: 100%; max-width: 450px;">
+                                <div class="d-flex justify-content-center align-items-center gap-3 mb-2">
+                                    <span class="form-label mb-0">Firma Digital</span>
+                                    <button type="button" id="btnLapizFirma" class="btn btn-sm btn-outline-secondary rounded-circle px-2" title="Activar/Desactivar Lápiz" disabled>✏️</button>
+                                    <button type="button" id="btnBorrarFirma" class="btn btn-sm btn-outline-danger" disabled>Borrar</button>
+                                </div>
+                                <div style="border: 2px solid #20c997; border-radius: 15px; background-color: #0b121e; overflow: hidden; width: 100%; height: 150px; margin: 0 auto; position: relative; z-index: 10;">
+                                    <canvas id="canvasFirma" width="450" height="150" style="display: block; cursor: default; touch-action: none; width: 100%; height: 100%; background-color: #0b121e;"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-end mt-5"><button type="button" class="btn btn-secondary-custom" onclick="siguientePaso('#tab-anamnesis')">Siguiente</button></div>
+                    </div>
+
+                    <!-- PESTAÑA 1: ANAMNESIS -->
+                    <div class="tab-pane fade glass-panel" id="pane-anamnesis" role="tabpanel">
+                        <h2 class="section-title">I. Anamnesis</h2>
+                        <div class="row mb-4"><div class="col-md-12"><label class="form-label text-uppercase" style="color: #20c997;">Operador</label><input type="text" class="form-control transition" id="operador" required></div></div>
+                        <h5 class="sub-title">1. Datos de Filiación</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-3"><label class="form-label">DNI</label><input type="text" class="form-control transition" id="dni" maxlength="8" pattern="\d{8}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" required></div>
+                            <div class="col-md-5"><label class="form-label">Nombre Completo</label><input type="text" class="form-control transition" id="nombre" required></div>
+                            <div class="col-md-2"><label class="form-label">Edad</label><input type="number" class="form-control transition" id="edad" required></div>
+                            <div class="col-md-2"><label class="form-label">Sexo</label><select class="form-select" id="sexo"><option>Masculino</option><option>Femenino</option></select></div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3"><label class="form-label">Lugar de Nacimiento</label><input type="text" class="form-control" id="lugarNac"></div>
+                            <div class="col-md-3"><label class="form-label">Raza</label><input type="text" class="form-control" id="raza"></div>
+                            <div class="col-md-3"><label class="form-label">Estado Civil</label><select class="form-select" id="estadoCivil"><option>Soltero(a)</option><option>Casado(a)</option><option>Viudo(a)</option><option>Divorciado(a)</option></select></div>
+                            <div class="col-md-3"><label class="form-label">Grado Instrucción</label><select class="form-select" id="gradoInstruccion"><option>Primario</option><option>Secundario</option><option>Técnico</option><option>Superior</option></select></div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-3"><label class="form-label">Profesión</label><input type="text" class="form-control" id="profesion"></div>
+                            <div class="col-md-3"><label class="form-label">Ocupación</label><input type="text" class="form-control" id="ocupacion"></div>
+                            <div class="col-md-3"><label class="form-label">Correo Electrónico</label><input type="email" class="form-control" id="correo"></div>
+                            <div class="col-md-3"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="telefono" maxlength="9" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></div>
+                        </div>
+                        <div class="row mb-4"><div class="col-md-12"><label class="form-label">Domicilio</label><input type="text" class="form-control" id="domicilio"></div></div>
+
+                        <h5 class="sub-title">2. Contacto de Emergencia</h5>
+                        <div class="row mb-4">
+                            <div class="col-md-3"><label class="form-label">Nombre</label><input type="text" class="form-control" id="emNombre"></div>
+                            <div class="col-md-3"><label class="form-label">Parentesco</label><input type="text" class="form-control" id="emParentesco"></div>
+                            <div class="col-md-3"><label class="form-label">Teléfono</label><input type="text" class="form-control" id="emTelefono" maxlength="9" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></div>
+                            <div class="col-md-3"><label class="form-label">Domicilio</label><input type="text" class="form-control" id="emDomicilio"></div>
+                        </div>
+
+                        <h5 class="sub-title">3. Consideraciones</h5>
+                        <div class="row mb-3">
+                            <div class="col-md-6"><label class="form-label">Motivo de Consulta</label><textarea class="form-control transition" id="motivo" rows="2" required></textarea></div>
+                            <div class="col-md-6"><label class="form-label">Enfermedad Actual</label><textarea class="form-control" id="enfermedad" rows="2"></textarea></div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-md-6"><label class="form-label">Antecedentes de Salud</label><textarea class="form-control" id="antecedentes" rows="2"></textarea></div>
+                            <div class="col-md-6"><label class="form-label">Alergias</label><textarea class="form-control" id="alergias" rows="2"></textarea></div>
+                        </div>
+                        <div class="text-end mt-4"><button type="button" class="btn btn-secondary-custom" onclick="siguientePaso('#tab-examen')">Siguiente</button></div>
+                    </div>
+
+                    <!-- PESTAÑA 2: EXAMEN CLÍNICO -->
+                    <div class="tab-pane fade glass-panel" id="pane-examen" role="tabpanel">
+                        <h2 class="section-title">II. Examen Clínico</h2>
+                        
+                        <ul class="nav nav-tabs mb-4 border-secondary" id="subTabExamen" role="tablist">
+                            <li class="nav-item" role="presentation"><button class="nav-link active bg-transparent text-white border-0 border-bottom border-primary" id="sub-general-tab" data-bs-toggle="tab" data-bs-target="#sub-general" type="button" role="tab">Físico General</button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link bg-transparent text-white border-0" id="sub-odonto1-tab" data-bs-toggle="tab" data-bs-target="#sub-odonto1" type="button" role="tab">Odontograma I</button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link bg-transparent text-white border-0" id="sub-odonto2-tab" data-bs-toggle="tab" data-bs-target="#sub-odonto2" type="button" role="tab">Odontograma II</button></li>
+                            <li class="nav-item" role="presentation"><button class="nav-link bg-transparent text-white border-0" id="sub-oleary-tab" data-bs-toggle="tab" data-bs-target="#sub-oleary" type="button" role="tab">Índice O'Leary</button></li>
+                        </ul>
+
+                        <div class="tab-content" id="subTabExamenContent">
+                            <div class="tab-pane fade show active" id="sub-general" role="tabpanel">
+                                <div class="row mb-4">
+                                    <div class="col-md-6"><label class="form-label">Peso (kg)</label><input type="text" class="form-control" id="peso"></div>
+                                    <div class="col-md-6"><label class="form-label">Talla (m)</label><input type="text" class="form-control" id="talla"></div>
+                                </div>
+                                <h5 class="sub-title">Funciones Vitales</h5>
+                                <div class="row mb-4">
+                                    <div class="col-md-4"><label class="form-label">Presión Arterial (mmHg)</label><input type="text" class="form-control" id="presion"></div>
+                                    <div class="col-md-4"><label class="form-label">Temp. (°C)</label><input type="text" class="form-control" id="temp"></div>
+                                    <div class="col-md-4"><label class="form-label">Pulso (lpm)</label><input type="text" class="form-control" id="pulso"></div>
+                                </div>
+                                <h5 class="sub-title">Tejidos y Riesgo</h5>
+                                <div class="row mb-3">
+                                    <div class="col-md-6"><label class="form-label">Riesgo Cariogénico</label><select class="form-select" id="riesgo"><option>Bajo</option><option>Moderado</option><option>Alto</option></select></div>
+                                    <div class="col-md-6"><label class="form-label">Índice Higiene Oral (IHO)</label><select class="form-select" id="higiene"><option>Bueno</option><option>Regular</option><option>Malo</option></select></div>
+                                </div>
+                                <div class="row"><div class="col-md-12"><label class="form-label">Otros</label><textarea class="form-control" id="tejidos" rows="2"></textarea></div></div>
+                            </div>
+
+                            <div class="tab-pane fade" id="sub-odonto1" role="tabpanel">
+                                <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mb-3" id="tools-odonto1">
+                                    <div class="btn-group shadow-sm" role="group">
+                                        <input type="radio" class="btn-check tool-color" name="tool1" id="c1-red" checked data-color="red" data-canvas="canvas1">
+                                        <label class="btn btn-outline-danger" for="c1-red" style="border-radius: 20px 0 0 20px;">Rojo</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool1" id="c1-blue" data-color="blue" data-canvas="canvas1">
+                                        <label class="btn btn-outline-primary" for="c1-blue" style="border-radius:0;">Azul</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool1" id="c1-black" data-color="black" data-canvas="canvas1">
+                                        <label class="btn btn-outline-dark" for="c1-black" style="border-radius: 0 20px 20px 0;">Negro</label>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <input type="radio" class="btn-check tool-action" name="tool1" id="c1-text" data-action="text" data-canvas="canvas1">
+                                        <label class="btn btn-outline-warning px-3 rounded-circle" for="c1-text" title="Añadir Texto">T</label>
+                                        <input type="radio" class="btn-check tool-action" name="tool1" id="c1-mano" data-action="mano" data-canvas="canvas1">
+                                        <label class="btn btn-outline-light px-3 rounded-circle border-secondary" for="c1-mano" title="Mover">✋</label>
+                                        <div class="btn-group shadow-sm" role="group">
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-in" data-canvas="canvas1" style="border-radius: 20px 0 0 20px;">🔍+</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-out" data-canvas="canvas1" style="border-radius: 0;">🔍-</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-reset" data-canvas="canvas1" style="border-radius: 0 20px 20px 0;">🔄</button>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 clear-canvas" data-canvas="canvas1">Borrar</button>
+                                </div>
+                                <div id="wrapper1" class="canvas-wrapper">
+                                    <canvas id="canvas1" class="lienzo-dibujo" width="900" height="450" style="background-image: url('https://i.pinimg.com/736x/da/e4/f8/dae4f8663839732a52b4790bab09e5b7.jpg');"></canvas>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-md-6"><label class="form-label">Observaciones</label><textarea class="form-control" id="obsOdonto1" rows="2"></textarea></div>
+                                    <div class="col-md-6"><label class="form-label">Especificaciones</label><textarea class="form-control" id="espOdonto1" rows="2"></textarea></div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="sub-odonto2" role="tabpanel">
+                                <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mb-3" id="tools-odonto2">
+                                    <div class="btn-group shadow-sm" role="group">
+                                        <input type="radio" class="btn-check tool-color" name="tool2" id="c2-red" checked data-color="red" data-canvas="canvas2">
+                                        <label class="btn btn-outline-danger" for="c2-red" style="border-radius: 20px 0 0 20px;">Rojo</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool2" id="c2-blue" data-color="blue" data-canvas="canvas2">
+                                        <label class="btn btn-outline-primary" for="c2-blue" style="border-radius:0;">Azul</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool2" id="c2-black" data-color="black" data-canvas="canvas2">
+                                        <label class="btn btn-outline-dark" for="c2-black" style="border-radius: 0 20px 20px 0;">Negro</label>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <input type="radio" class="btn-check tool-action" name="tool2" id="c2-text" data-action="text" data-canvas="canvas2">
+                                        <label class="btn btn-outline-warning px-3 rounded-circle" for="c2-text" title="Añadir Texto">T</label>
+                                        <input type="radio" class="btn-check tool-action" name="tool2" id="c2-mano" data-action="mano" data-canvas="canvas2">
+                                        <label class="btn btn-outline-light px-3 rounded-circle border-secondary" for="c2-mano" title="Mover">✋</label>
+                                        <div class="btn-group shadow-sm" role="group">
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-in" data-canvas="canvas2" style="border-radius: 20px 0 0 20px;">🔍+</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-out" data-canvas="canvas2" style="border-radius: 0;">🔍-</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-reset" data-canvas="canvas2" style="border-radius: 0 20px 20px 0;">🔄</button>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 clear-canvas" data-canvas="canvas2">Borrar</button>
+                                </div>
+                                <div id="wrapper2" class="canvas-wrapper">
+                                    <canvas id="canvas2" class="lienzo-dibujo" width="900" height="450" style="background-image: url('https://i.pinimg.com/736x/da/e4/f8/dae4f8663839732a52b4790bab09e5b7.jpg');"></canvas>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-md-6"><label class="form-label">Observaciones</label><textarea class="form-control" id="obsOdonto2" rows="2"></textarea></div>
+                                    <div class="col-md-6"><label class="form-label">Especificaciones</label><textarea class="form-control" id="espOdonto2" rows="2"></textarea></div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="sub-oleary" role="tabpanel">
+                                <div class="d-flex justify-content-center align-items-center flex-wrap gap-3 mb-3" id="tools-oleary">
+                                    <div class="btn-group shadow-sm" role="group">
+                                        <input type="radio" class="btn-check tool-color" name="tool3" id="c3-red" checked data-color="red" data-canvas="canvas3">
+                                        <label class="btn btn-outline-danger" for="c3-red" style="border-radius: 20px 0 0 20px;">Rojo</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool3" id="c3-blue" data-color="blue" data-canvas="canvas3">
+                                        <label class="btn btn-outline-primary" for="c3-blue" style="border-radius:0;">Azul</label>
+                                        <input type="radio" class="btn-check tool-color" name="tool3" id="c3-black" data-color="black" data-canvas="canvas3">
+                                        <label class="btn btn-outline-dark" for="c3-black" style="border-radius: 0 20px 20px 0;">Negro</label>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        <input type="radio" class="btn-check tool-action" name="tool3" id="c3-text" data-action="text" data-canvas="canvas3">
+                                        <label class="btn btn-outline-warning px-3 rounded-circle" for="c3-text" title="Añadir Texto">T</label>
+                                        <input type="radio" class="btn-check tool-action" name="tool3" id="c3-mano" data-action="mano" data-canvas="canvas3">
+                                        <label class="btn btn-outline-light px-3 rounded-circle border-secondary" for="c3-mano" title="Mover">✋</label>
+                                        <div class="btn-group shadow-sm" role="group">
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-in" data-canvas="canvas3" style="border-radius: 20px 0 0 20px;">🔍+</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-out" data-canvas="canvas3" style="border-radius: 0;">🔍-</button>
+                                            <button type="button" class="btn btn-secondary-custom px-3 zoom-reset" data-canvas="canvas3" style="border-radius: 0 20px 20px 0;">🔄</button>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 clear-canvas" data-canvas="canvas3">Borrar</button>
+                                </div>
+                                <div id="wrapper3" class="canvas-wrapper">
+                                    <canvas id="canvas3" class="lienzo-dibujo" width="900" height="450" style="background-image: url('https://i.pinimg.com/736x/25/45/86/254586a76495ae7857f9f3d6706e0a39.jpg'); background-size: contain; background-position: center;"></canvas>
+                                </div>
+                                <div class="row mt-3">
+                                    <div class="col-md-6"><label class="form-label">Observaciones</label><textarea class="form-control" id="obsOLeary" rows="2"></textarea></div>
+                                    <div class="col-md-6"><label class="form-label">Especificaciones</label><textarea class="form-control" id="espOLeary" rows="2"></textarea></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-end mt-4"><button type="button" class="btn btn-secondary-custom" onclick="siguientePaso('#tab-examenes')">Siguiente</button></div>
+                    </div>
+
+                    <!-- PESTAÑA 3: AYUDA DIAGNÓSTICA -->
+                    <div class="tab-pane fade glass-panel" id="pane-examenes" role="tabpanel">
+                        <h2 class="section-title">III. Ayuda Diagnóstica</h2>
+                        <div class="row mb-3"><div class="col-md-12"><textarea class="form-control" id="examenes" rows="4"></textarea></div></div>
+                        
+                        <!-- SECCIÓN ARCHIVOS ADJUNTOS CON VISTA PREVIA -->
+                        <div class="p-4 rounded mt-3" style="background-color: #111a22; border: 1px solid #1f2f40;">
+                            <h5 class="sub-title mb-3 border-0">Archivos Adjuntos</h5>
+                            <input type="file" id="inputFileAyuda" class="d-none" multiple accept="image/*,.pdf" onchange="procesarArchivos(event)">
+                            <button type="button" class="btn btn-outline-primary rounded-pill px-4" onclick="document.getElementById('inputFileAyuda').click()">Adjuntar imagen/PDF</button>
+                            
+                            <div id="previewArchivos" class="mt-4"></div>
+                        </div>
+
+                        <div class="text-end mt-4"><button type="button" class="btn btn-secondary-custom" onclick="siguientePaso('#tab-diagnostico')">Siguiente</button></div>
+                    </div>
+
+                    <!-- PESTAÑA 4: DIAGNÓSTICO Y PRESUPUESTO -->
+                    <div class="tab-pane fade glass-panel" id="pane-diagnostico" role="tabpanel">
+                        <h2 class="section-title">IV. Diagnóstico y Presupuesto</h2>
+                        <div class="row mb-4"><div class="col-md-12"><label class="form-label">Diagnóstico Principal</label><input type="text" class="form-control form-control-lg" id="diagnostico"></div></div>
+                        <div class="row mb-4"><div class="col-md-12"><label class="form-label">Plan de Tratamiento</label><textarea class="form-control" id="tratamiento" rows="5"></textarea></div></div>
+                        
+                        <!-- BOTÓN Y CAMPO DE PROCEDIMIENTOS -->
+                        <div class="row mb-4">
+                            <div class="col-md-12 text-center">
+                                <button type="button" class="btn btn-outline-warning rounded-pill px-4" onclick="toggleProcedimientos()">Elegir procedimiento</button>
+                            </div>
+                            
+                            <div id="panelProcedimientos" class="col-md-10 mx-auto mt-4 d-none p-4 rounded" style="background-color: #1a2634; border: 1px solid #20c997;">
+                                <h5 class="text-white mb-3" style="border-bottom: 1px solid #1f2f40; padding-bottom: 10px;">Catálogo de Procedimientos</h5>
+                                <div class="row" id="listaProcedimientos"></div>
+                                <div class="text-center mt-4">
+                                    <button type="button" class="btn btn-primary rounded-pill px-5" onclick="aceptarProcedimientos()">Aceptar</button>
+                                </div>
+                            </div>
+
+                            <div id="resumenProcedimientos" class="col-md-8 mx-auto mt-3 d-none p-4 rounded shadow-lg" style="background-color: #111a22; border: 1px dashed #20c997;">
+                                <h6 class="text-white mb-3 fw-bold">Procedimientos a realizar:</h6>
+                                <ul id="listaSeleccionados" class="text-white fs-5" style="list-style-type: none; padding-left: 0;"></ul>
+                                <hr style="border-color: #20c997;">
+                                <h4 class="text-white text-end m-0">Total: <span id="sumaTotalCostos" class="fw-bold" style="color: #20c997;">S/ 0.00</span></h4>
+                            </div>
+                            <input type="hidden" id="presupuestoTotal" value="0.00">
+                        </div>
+
+                        <div class="text-center mt-5"><button type="submit" class="btn btn-primary btn-lg fs-5 px-5" id="btnGuardarHC">Guardar</button></div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="tab-content">
+                <!-- PESTAÑA: CITAS -->
+                <div class="tab-pane fade glass-panel" id="pane-citas" role="tabpanel">
+                    <h2 class="section-title">Gestión de Citas</h2>
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <div class="p-4 rounded" style="background-color: #111a22; border: 1px solid #1f2f40;">
+                                <h4 class="sub-title">Agendar Cita</h4>
+                                <form id="formCitas">
+                                    <div class="mb-3"><label class="form-label">Nombre Completo</label><input type="text" class="form-control" id="citaNombre" required></div>
+                                    <div class="mb-3"><label class="form-label">Doctor a cargo</label><input type="text" class="form-control" id="citaDoctor" required></div>
+                                    <div class="mb-3"><label class="form-label">Fecha</label><input type="date" class="form-control" id="citaFecha" required></div>
+                                    <div class="mb-4"><label class="form-label">Hora</label><input type="time" class="form-control" id="citaHora" required></div>
+                                    <button type="submit" class="btn btn-primary w-100">Agendar</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="p-4 rounded h-100" style="background-color: #111a22; border: 1px solid #1f2f40;">
+                                <h4 class="sub-title">Próximas Citas</h4>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle text-center">
+                                        <thead><tr><th>Fecha</th><th>Hora</th><th>Paciente</th><th>Doctor</th><th></th></tr></thead>
+                                        <tbody id="tabla-citas"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA: BASE DE DATOS -->
+                <div class="tab-pane fade glass-panel" id="pane-pacientes" role="tabpanel">
+                    <h2 class="section-title">Base de Datos</h2>
+                    <div class="table-responsive mt-4">
+                        <table class="table table-hover align-middle text-center">
+                            <thead><tr><th>Nº</th><th>Paciente</th><th>DNI</th><th>Motivo de consulta</th><th>Diagnóstico</th></tr></thead>
+                            <tbody id="tabla-pacientes"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-end mt-4"><button class="btn btn-outline-danger rounded-pill px-4" onclick="borrarTodosLosDatos()">Vaciar Base de Datos</button></div>
+                </div>
+                
+                <!-- PESTAÑA ÚNICA PROMOCIÓN DE LA SALUD BUCAL Y PREVENCIÓN -->
+                <div class="tab-pane fade glass-panel" id="pane-promocion" role="tabpanel">
+                    <h2 class="section-title text-center">Promoción de la Salud Bucal y Prevención</h2>
+                    <p class="text-center text-white mb-4 fs-5">Fundamentos fisiopatológicos, normativas y registros estomatológicos.</p>
+                    
+                    <!-- Navegación interna (Sub-pestañas) -->
+                    <ul class="nav nav-tabs mb-4 border-secondary" id="subTabInfo" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active bg-transparent text-white border-0" id="sub-caries-tab" data-bs-toggle="tab" data-bs-target="#sub-caries" type="button" role="tab">Caries y Dieta</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link bg-transparent text-white border-0" id="sub-perio-tab" data-bs-toggle="tab" data-bs-target="#sub-perio" type="button" role="tab">Enf. Periodontales</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link bg-transparent text-white border-0" id="sub-cie10-tab" data-bs-toggle="tab" data-bs-target="#sub-cie10" type="button" role="tab">Clasificación CIE-10</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link bg-transparent text-white border-0" id="sub-oleary-info-tab" data-bs-toggle="tab" data-bs-target="#sub-oleary-info" type="button" role="tab">Índice O'Leary</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link bg-transparent text-white border-0" id="sub-norma-tab" data-bs-toggle="tab" data-bs-target="#sub-norma" type="button" role="tab">Norma Técnica</button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="subTabInfoContent">
+                        
+                        <!-- Sub-pestaña 1: Caries y Dieta -->
+                        <div class="tab-pane fade show active" id="sub-caries" role="tabpanel">
+                            <div class="info-card">
+                                <h4>1. Enfermedad de Caries Dental</h4>
+                                <p class="text-light"><strong>Definición:</strong> Es una enfermedad biopelícula-azúcar dependiente, dinámica y crónica. Se caracteriza por un desequilibrio en el proceso de desmineralización y remineralización de los tejidos duros dentarios, resultando en una pérdida neta de minerales.</p>
+                                <p class="text-light"><strong>Etiología y Patogenia:</strong> El modelo multifactorial moderno establece que la caries ocurre cuando una biopelícula oral disbiótica metaboliza carbohidratos fermentables (azúcares extrínsecos libres), produciendo ácidos orgánicos (principalmente ácido láctico). Esto causa una caída sostenida del pH por debajo del nivel crítico (5.5 para el esmalte, 6.2 para la dentina), propiciando la disolución de los cristales de hidroxiapatita.</p>
+                                
+                                <div class="text-center my-4">
+                                    <img src="https://bqdentalcenters.es/wp-content/uploads/progresion-caries.jpg" alt="Caries Dental" class="img-fluid rounded border border-secondary" style="max-height: 250px;">
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-6">
+                                        <h5>Clasificación de Black</h5>
+                                        <ul class="text-light">
+                                            <li><strong>Clase I:</strong> Lesiones en fosas, surcos y fisuras estructurales.</li>
+                                            <li><strong>Clase II:</strong> Lesiones en superficies proximales de premolares y molares.</li>
+                                            <li><strong>Clase III:</strong> Superficies proximales de incisivos y caninos (sin afectar el ángulo incisal).</li>
+                                            <li><strong>Clase IV:</strong> Superficies proximales de dientes anteriores abarcando el ángulo incisal.</li>
+                                            <li><strong>Clase V:</strong> Tercio gingival de las superficies vestibulares o palatinas/linguales.</li>
+                                            <li><strong>Clase VI:</strong> (Modificación de W.J. Simon) Cúspides y bordes incisales.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h5>Sistema Visual ICDAS</h5>
+                                        <p class="small text-light mb-2">Evalúa la severidad estructural de la lesión:</p>
+                                        <ul class="text-light">
+                                            <li><strong>0:</strong> Diente sano.</li>
+                                            <li><strong>1:</strong> Primer cambio visual en esmalte (visible tras secado).</li>
+                                            <li><strong>2:</strong> Cambio visual distinto en esmalte (visible húmedo).</li>
+                                            <li><strong>3:</strong> Microcavidad / ruptura localizada del esmalte.</li>
+                                            <li><strong>4:</strong> Sombra oscura subyacente de dentina.</li>
+                                            <li><strong>5:</strong> Cavidad franca con dentina expuesta (&lt; 50% de la superficie).</li>
+                                            <li><strong>6:</strong> Cavidad extensa y profunda (&gt; 50% de la superficie).</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="info-card mt-4">
+                                <h4>2. Modulación dietética</h4>
+                                <p class="text-light">La dieta es el principal factor ambiental que modula la ecología del microbioma oral. La "Curva de Stephan" demuestra que la frecuencia de ingesta de azúcares es más perjudicial que la cantidad total consumida, debido a que el sistema tampón salival requiere aproximadamente 20 a 40 minutos para neutralizar los ácidos tras cada exposición.</p>
+                                
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <h5 style="color: #ff6b6b;">Alimentos cariogénicos</h5>
+                                        <ul class="text-light">
+                                            <li>Azúcares libres y añadidos (sacarosa, glucosa, jarabe de maíz).</li>
+                                            <li>Alimentos ultraprocesados de alta retentividad (galletas, snacks).</li>
+                                            <li>Bebidas carbonatadas (disminuyen el pH a niveles erosivos).</li>
+                                        </ul>
+                                        <div class="text-center mt-3">
+                                            <img src="https://i.pinimg.com/736x/e4/d2/f3/e4d2f303462efac09a2a51237a6f0d14.jpg" alt="Alimentos Cariogénicos" class="img-fluid rounded border border-secondary" style="max-height: 200px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h5 style="color: #4dabf7;">Alimentos protectores</h5>
+                                        <ul class="text-light">
+                                            <li><strong>Fibrosos:</strong> Manzanas, zanahorias. Estimulan el flujo salival y el aclaramiento mecánico.</li>
+                                            <li><strong>Lácteos sin azúcar:</strong> Queso, leche. Contienen caseína, calcio y fosfato que elevan el pH.</li>
+                                            <li><strong>Agua potable:</strong> Idealmente fluorada.</li>
+                                        </ul>
+                                        <div class="text-center mt-3">
+                                            <img src="https://i.pinimg.com/736x/ac/32/9c/ac329c774a9e3eb984c710991f7f0229.jpg" alt="Alimentos Protectores" class="img-fluid rounded border border-secondary" style="max-height: 200px;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-card mt-4">
+                                <h4>3. Mecanismos Protectores: Saliva y Fluoruros</h4>
+                                <p class="text-light"><strong>Rol de la Saliva:</strong> Ejerce una función protectora indispensable mediante su capacidad tampón (buffer) mediada principalmente por los sistemas de bicarbonato y fosfato. Además, la saliva saturada es la fuente primaria de iones de calcio y fosfato necesarios para la remineralización del esmalte después de un desafío ácido.</p>
+                                <p class="text-light"><strong>Acción de los Fluoruros:</strong> La presencia constante de fluoruro en bajas concentraciones (ej. cremas dentales con &ge; 1000 ppm de ión flúor) en la interfase placa-esmalte altera la cinética de disolución mineral. El flúor se incorpora a la estructura dentaria formando <strong>fluorapatita</strong>, un cristal termodinámicamente más estable y resistente al ataque ácido, cuyo pH crítico desciende a 4.5 (haciéndolo mucho más resistente que la hidroxiapatita original cuyo pH crítico es 5.5).</p>
+                                <p class="text-light"><strong>Sustitutos del azúcar:</strong> Polialcoholes como el xilitol son sustancias no cariogénicas. Bacterias como <em>Streptococcus mutans</em> no poseen las enzimas necesarias para fermentar el xilitol, interrumpiendo su vía metabólica de la glucólisis y evitando la producción de ácido láctico.</p>
+                            </div>
+                            
+                            <div class="ref-box mt-4">
+                                <h6 class="fw-bold" style="color: #4dabf7;">Bibliografía</h6>
+                                <ul class="mb-0 text-light" style="list-style-type: none; padding-left: 0; font-size: 0.85rem;">
+                                    <li class="mb-1">1. Pitts NB, Zero DT, Marsh PD, Ekstrand K, Weintraub JA, Ramos-Gomez F, et al. Dental caries. Nat Rev Dis Primers. 2017;3:17030.</li>
+                                    <li class="mb-1">2. Ismail AI, Sohn W, Tellez M, Amaya A, Sen A, Hasson H, et al. The International Caries Detection and Assessment System (ICDAS): an integrated system for measuring dental caries. Community Dent Oral Epidemiol. 2007;35(3):170-8.</li>
+                                    <li class="mb-1">3. Moynihan P. Sugars and Dental Caries: Evidence for Setting a Recommended Threshold for Intake. Adv Nutr. 2016;7(1):149-56.</li>
+                                    <li class="mb-1">4. Fejerskov O, Nyvad B, Kidd E. Dental Caries: The Disease and its Clinical Management. 3rd ed. Oxford: Wiley-Blackwell; 2015.</li>
+                                    <li>5. Touger-Decker R, van Loveren C. Sugars and dental caries. Am J Clin Nutr. 2003;78(4):881S-892S.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Sub-pestaña 2: Enfermedades Periodontales -->
+                        <div class="tab-pane fade" id="sub-perio" role="tabpanel">
+                            <div class="info-card">
+                                <h4>Enfermedades Periodontales</h4>
+                                <p class="text-light">Las enfermedades del periodonto conforman un espectro patológico inmunoinflamatorio inducido por la biopelícula dental, que afecta los tejidos de protección e inserción dental.</p>
+                                
+                                <div class="row mt-4">
+                                    <div class="col-md-6 border-end border-secondary">
+                                        <h5 style="color: #fcc419;">Gingivitis Inducida por Placa</h5>
+                                        <p class="text-light"><strong>Definición:</strong> Lesión inflamatoria <strong>reversible</strong> confinada a la encía libre y papilar. No presenta pérdida de inserción clínica (NIC) ni destrucción del hueso alveolar.</p>
+                                        <p class="text-light"><strong>Clínica:</strong> Eritema, edema, sangrado al sondaje (BOP) o al cepillado. Es el precursor universal de la periodontitis.</p>
+                                        <p class="text-light"><strong>Tratamiento:</strong> Profilaxis profesional y refuerzo estricto de la fisioterapia oral en casa (Técnica de Bass modificada, hilo dental).</p>
+                                        <div class="text-center mt-3">
+                                            <img src="https://periocentrum.com/wp-content/uploads/2019/04/01-gingivitis.jpg" alt="Gingivitis" class="img-fluid rounded border border-secondary" style="max-height: 200px;">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h5 style="color: #ff6b6b;">Periodontitis</h5>
+                                        <p class="text-light"><strong>Definición:</strong> Patología crónica e <strong>irreversible</strong> donde la respuesta inmunológica desregulada frente a una disbiosis bacteriana causa la destrucción del ligamento periodontal y reabsorción ósea.</p>
+                                        <p class="text-light"><strong>Clínica:</strong> Formación de bolsas periodontales verdaderas, recesión gingival, movilidad dentaria y eventual pérdida del órgano dental.</p>
+                                        <p class="text-light"><strong>Tratamiento:</strong> Terapia periodontal no quirúrgica (Raspado y Alisado Radicular - RAR), y en fases severas, cirugía. Requiere mantenimiento de por vida.</p>
+                                        <div class="text-center mt-3">
+                                            <img src="https://periocentrum.com/wp-content/uploads/2016/10/c3.jpg" alt="Periodontitis" class="img-fluid rounded border border-secondary" style="max-height: 200px;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-card mt-4">
+                                <h4>Clasificación y Patogénesis Avanzada</h4>
+                                <div class="row mt-3">
+                                    <div class="col-md-12 mb-4 border-bottom border-secondary pb-3">
+                                        <h5 style="color: #4dabf7;">Nueva Clasificación (World Workshop 2017)</h5>
+                                        <p class="text-light">La periodontitis se clasifica actualmente mediante un sistema multidimensional que reemplazó a los antiguos términos "crónica" y "agresiva". Se divide de forma estricta en Estadios (severidad y complejidad) y Grados (riesgo de progresión):</p>
+                                        
+                                        <h6 class="text-white mt-3">Estadios (Severidad y Complejidad)</h6>
+                                        <ul class="text-light mb-3">
+                                            <li><strong>Estadio I (Periodontitis Inicial):</strong> Pérdida de Inserción Clínica (NIC) en interproximal de 1 a 2 mm. Pérdida ósea radiográfica (POR) confinada al tercio coronal (&lt; 15%). Sin pérdida de dientes por periodontitis. Profundidad al sondaje máxima &le; 4 mm.</li>
+                                            <li><strong>Estadio II (Periodontitis Moderada):</strong> NIC de 3 a 4 mm. POR en el tercio coronal (15% al 33%). Sin pérdida dentaria. Profundidad máxima &le; 5 mm. Daño predominantemente horizontal.</li>
+                                            <li><strong>Estadio III (Periodontitis Severa):</strong> NIC &ge; 5 mm. POR que se extiende al tercio medio o apical de la raíz. Pérdida de &le; 4 dientes. Presencia de defectos infraóseos &ge; 3 mm, defectos de furcación clase II o III, y profundidad al sondaje &ge; 6 mm.</li>
+                                            <li><strong>Estadio IV (Periodontitis Severa Avanzada):</strong> Criterios de severidad del Estadio III, pero con pérdida de &ge; 5 dientes por periodontitis y disfunción masticatoria severa. Presenta trauma oclusal secundario, movilidad grado &ge; 2, colapso de mordida, defectos de reborde alveolar y requiere rehabilitación oral compleja.</li>
+                                        </ul>
+
+                                        <h6 class="text-white mt-3">Grados (Progresión y Factores de Riesgo)</h6>
+                                        <ul class="text-light">
+                                            <li><strong>Grado A (Progresión lenta):</strong> No hay evidencia de pérdida ósea o NIC en los últimos 5 años. Se observan grandes depósitos de biopelícula con bajos niveles de destrucción (fenotipo resistente). Paciente no fumador y sin diagnóstico de diabetes.</li>
+                                            <li><strong>Grado B (Progresión moderada):</strong> Destrucción acorde a la cantidad de depósitos de biopelícula. Evidencia de progresión &lt; 2 mm en 5 años. Factores modificadores: Fumador moderado (&lt; 10 cigarrillos al día) o diabético con control glucémico aceptable (HbA1c &lt; 7.0%).</li>
+                                            <li><strong>Grado C (Progresión rápida):</strong> Destrucción que supera ampliamente las expectativas dadas las cantidades de placa clínica. Progresión rápida demostrada (&ge; 2 mm en 5 años). Factores modificadores: Fumador pesado (&ge; 10 cigarrillos por día) o paciente diabético mal controlado (HbA1c &ge; 7.0%).</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <h5 style="color: #4dabf7;">El Consorcio Bacteriano Periodontopatógeno</h5>
+                                        <p class="text-light">La patogénesis de la periodontitis está íntimamente ligada a la teoría de los complejos microbianos propuesta por Socransky. A medida que la biopelícula subgingival madura en el surco, el ambiente se vuelve más anaeróbico, favoreciendo el desarrollo del llamado <strong>Complejo Rojo</strong>, altamente virulento y fuertemente asociado al sangrado al sondaje y bolsas profundas. Este complejo está formado por:</p>
+                                        <ul class="text-light">
+                                            <li><em>Porphyromonas gingivalis</em> (Considerada la bacteria clave o <em>Keystone pathogen</em> que orquesta la disbiosis).</li>
+                                            <li><em>Tannerella forsythia</em>.</li>
+                                            <li><em>Treponema denticola</em>.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="ref-box mt-4">
+                                <h6 class="fw-bold" style="color: #4dabf7;">Bibliografía</h6>
+                                <ul class="mb-0 text-light" style="list-style-type: none; padding-left: 0; font-size: 0.85rem;">
+                                    <li class="mb-1">1. Kinane DF, Stathopoulou PG, Papapanou PN. Periodontal diseases. Nat Rev Dis Primers. 2017;3:17038.</li>
+                                    <li class="mb-1">2. Caton JG, Armitage G, Berglundh T, et al. A new classification scheme for periodontal and peri-implant diseases and conditions - Introduction and key changes from the 1999 classification. J Periodontol. 2018;89 Suppl 1:S1-S8.</li>
+                                    <li>3. Socransky SS, Haffajee AD, Cugini MA, Smith C, Kent RL Jr. Microbial complexes in subgingival plaque. J Clin Periodontol. 1998;25(2):134-44.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Sub-pestaña 3: CIE-10 -->
+                        <div class="tab-pane fade" id="sub-cie10" role="tabpanel">
+                            <div class="info-card">
+                                <h4>Clasificación Internacional de Enfermedades (CIE-10)</h4>
+                                <p class="text-light">La CIE-10 es el marco normativo y epidemiológico internacional establecido por la Organización Mundial de la Salud (OMS). Su uso en la historia clínica estomatológica es estrictamente obligatorio por ley, ya que permite la codificación universal, la vigilancia epidemiológica de la salud bucal, la justificación de auditorías de seguros y el correcto registro médico-legal de los hallazgos clínicos.</p>
+                                <p class="text-light">En estomatología, el grueso de las afecciones se concentra en el <strong>Capítulo XI: Enfermedades del sistema digestivo</strong>, específicamente en el bloque <strong>K00 a K14</strong>.</p>
+                                <div class="row mt-4">
+                                    <div class="col-md-6 mb-4">
+                                        <h5>K02 - Caries Dental</h5>
+                                        <ul class="text-light">
+                                            <li><strong>K02.0:</strong> Caries limitada al esmalte (Caries incipiente / Mancha blanca).</li>
+                                            <li><strong>K02.1:</strong> Caries de la dentina.</li>
+                                            <li><strong>K02.2:</strong> Caries del cemento (Caries radicular).</li>
+                                            <li><strong>K02.3:</strong> Caries dentaria detenida.</li>
+                                            <li><strong>K02.4:</strong> Odontoclasia (Melanodoncia infantil).</li>
+                                            <li><strong>K02.8:</strong> Otras caries dentales especificadas.</li>
+                                            <li><strong>K02.9:</strong> Caries dental, no especificada.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <h5>K04 - Pulpa y Tejidos Periapicales</h5>
+                                        <ul class="text-light">
+                                            <li><strong>K04.0:</strong> Pulpitis (aguda, crónica, purulenta, reversible o irreversible).</li>
+                                            <li><strong>K04.1:</strong> Necrosis de la pulpa (gangrena pulpar).</li>
+                                            <li><strong>K04.4:</strong> Periodontitis apical aguda de origen pulpar.</li>
+                                            <li><strong>K04.5:</strong> Periodontitis apical crónica (Granuloma apical).</li>
+                                            <li><strong>K04.6:</strong> Absceso periapical con fístula.</li>
+                                            <li><strong>K04.7:</strong> Absceso periapical sin fístula.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <h5>K05 - Enfermedades Periodontales</h5>
+                                        <ul class="text-light">
+                                            <li><strong>K05.0:</strong> Gingivitis aguda.</li>
+                                            <li><strong>K05.1:</strong> Gingivitis crónica (simple, marginal, hiperplásica).</li>
+                                            <li><strong>K05.2:</strong> Periodontitis aguda.</li>
+                                            <li><strong>K05.3:</strong> Periodontitis crónica (localizada o generalizada).</li>
+                                            <li><strong>K05.4:</strong> Periodontosis (Periodontitis agresiva juvenil).</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6 mb-4">
+                                        <h5>K03 y K08 - Afecciones Estructurales</h5>
+                                        <ul class="text-light">
+                                            <li><strong>K03.0:</strong> Atrición excesiva de los dientes.</li>
+                                            <li><strong>K03.1:</strong> Abrasión de los dientes.</li>
+                                            <li><strong>K03.2:</strong> Erosión de los dientes.</li>
+                                            <li><strong>K03.6:</strong> Depósitos en los dientes (Cálculo dental supra/subgingival, tinciones).</li>
+                                            <li><strong>K08.1:</strong> Pérdida de dientes debida a accidente, extracción o enfermedad periodontal local.</li>
+                                            <li><strong>K08.3:</strong> Raíz dental retenida.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="ref-box mt-4">
+                                <h6 class="fw-bold" style="color: #4dabf7;">Bibliografía</h6>
+                                <ul class="mb-0 text-light" style="list-style-type: none; padding-left: 0; font-size: 0.85rem;">
+                                    <li>1. Organización Mundial de la Salud. Clasificación Estadística Internacional de Enfermedades y Problemas Relacionados con la Salud, Décima Revisión (CIE-10). Vol. 1. Ginebra: OMS; 1992.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Sub-pestaña 4: Índice O'Leary -->
+                        <div class="tab-pane fade" id="sub-oleary-info" role="tabpanel">
+                            <div class="info-card">
+                                <h4>Índice de Control de Placa de O'Leary</h4>
+                                <h4>Fundamento Clínico</h4>
+                                <p class="text-light">El Índice de Control de Placa (ICP), diseñado por Timothy J. O'Leary en 1972, es un registro epidemiológico de naturaleza dicotómica (presencia o ausencia). Evalúa cuantitativamente la acumulación de la biopelícula dental en el tercio cervical de las coronas dentarias, interfase de vital importancia para la génesis de las patologías gingivo-periodontales y de caries radicular o de clase V.</p>
+
+                                <div class="text-center my-4">
+                                    <img src="https://clinicadrviso.com/wp-content/uploads/2019/11/revelador-de-placa-2-1024x403.jpg" alt="Índice de O'Leary" class="img-fluid rounded border border-secondary" style="max-height: 300px;">
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-md-6 border-end border-secondary">
+                                        <h5>Utilidad e Indicación Clínica</h5>
+                                        <ul class="text-light">
+                                            <li><strong>Evaluación Basal:</strong> Determina el nivel higiénico de partida del paciente antes de someterlo a cualquier terapia periodontal o restauradora compleja.</li>
+                                            <li><strong>Educación y Motivación:</strong> Al emplear sustancias reveladoras (ej. eritrosina al 2%), la placa incolora se vuelve visible, permitiendo concientizar al paciente sobre sus áreas de deficiencia en el barrido mecánico.</li>
+                                            <li><strong>Monitoreo de Fase Mantenimiento:</strong> Mide de forma objetiva la curva de aprendizaje motriz del paciente frente a las instrucciones de fisioterapia oral.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h5>Parámetros de Interpretación</h5>
+                                        <p class="text-light">Un índice bajo denota que el paciente tiene un dominio neuromuscular adecuado de las técnicas de higiene.</p>
+                                        <ul class="text-light">
+                                            <li><strong>&le; 10% :</strong> Excelente. Nivel exigido para pacientes de cirugía periodontal o con implantes.</li>
+                                            <li><strong>11% a 20% :</strong> Aceptable / Compatible con salud gingival.</li>
+                                            <li><strong>&gt; 20% :</strong> Deficiente. Riesgo moderado/alto. Indica la necesidad de re-instrucción y recalibración de la técnica de cepillado.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <h5 class="mt-4 border-top border-secondary pt-3">Impacto Conductual y Zonas de Estancamiento</h5>
+                                <p class="text-light"><strong>Biofeedback visual:</strong> El uso de sustancias reveladoras de placa tiene un profundo efecto psicológico. Al convertir una biopelícula habitualmente invisible en un hallazgo clínico coloreado y evidente frente al espejo, se rompe la falsa percepción de "buena higiene" del paciente. Esta herramienta visual es el método conductual más potente para lograr la modificación de hábitos y la adherencia del paciente a su régimen de fisioterapia oral domiciliaria.</p>
+                                <p class="text-light"><strong>Nicho Ecológico:</strong> La evaluación estricta en el tercio cervical de las cuatro superficies dentarias se justifica debido a que esta área anatómica funciona como la principal zona de estancamiento. El margen gingival y el abombamiento natural de las coronas protegen a las biopelículas cervicales del sistema de autolisis y barrido mecánico fisiológico provisto por la lengua, labios, mejillas y el flujo salival. Si la técnica de cepillado del paciente no está angulada correctamente (ej. técnica de Bass a 45 grados), esta biopelícula madurará y causará inflamación en cuestión de días.</p>
+
+                                <h5 class="mt-4 border-top border-secondary pt-3">Protocolo de Llenado Clínico</h5>
+                                <ol class="text-light ms-3">
+                                    <li class="mb-2"><strong>Tinción:</strong> Aplicar el agente revelador en solución, gel o pastilla masticable. Se le indica al paciente que distribuya el agente con su lengua y saliva por 30 segundos y se enjuague sutilmente con agua.</li>
+                                    <li class="mb-2"><strong>Examen Topográfico:</strong> Se examinan únicamente <strong>cuatro superficies</strong> por cada diente presente en la arcada: Mesial, Distal, Vestibular y Lingual/Palatina. (Las caras oclusales se excluyen del índice tradicional).</li>
+                                    <li class="mb-2"><strong>Registro:</strong> En el gráfico del odontograma especial (dividido en 4 cuadrantes por diente), se tiñe o marca en rojo aquellas superficies donde clínicamente se aprecie la retención del colorante en contacto con el margen gingival.</li>
+                                    <li class="mb-2"><strong>Fórmula Matemática:</strong> El porcentaje de placa se obtiene sumando el total de superficies pintadas (rojas), dividiéndolas entre el total de superficies evaluadas (número de dientes presentes multiplicado por 4), y multiplicando el cociente por 100.</li>
+                                </ol>
+                            </div>
+
+                            <div class="ref-box mt-4">
+                                <h6 class="fw-bold" style="color: #4dabf7;">Bibliografía</h6>
+                                <ul class="mb-0 text-light" style="list-style-type: none; padding-left: 0; font-size: 0.85rem;">
+                                    <li class="mb-1">1. O'Leary TJ, Drake RB, Naylor JE. The plaque control record. J Periodontol. 1972 Jan;43(1):38. doi: 10.1902/jop.1972.43.1.38. PMID: 4500182.</li>
+                                    <li>2. Lindhe J, Lang NP. Periodontología Clínica e Implantología Odontológica. 6ta ed. Buenos Aires: Médica Panamericana; 2017.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Sub-pestaña 5: Norma Técnica -->
+                        <div class="tab-pane fade" id="sub-norma" role="tabpanel">
+                            <h4 class="mb-4" style="color: #20c997; font-weight: 700;">Norma Técnica del Odontograma</h4>
+                            <div class="text-center mb-3 d-lg-none">
+                                <a href="https://ccdp.org.pe/wp-content/uploads/2024/03/Norma-Tecnica-del-Odontograma.pdf" target="_blank" class="btn btn-outline-warning rounded-pill px-4 mb-2">
+                                    Descargar / Abrir en pestaña nueva
+                                </a>
+                                <p class="text-light mt-2" style="font-size: 0.85rem;">Si la vista previa no funciona en su dispositivo móvil, utilice el botón superior para abrir el documento.</p>
+                            </div>
+                            
+                            <!-- Solución robusta para dispositivos usando object y fallback a iframe directo -->
+                            <div class="p-2 rounded" style="background-color: #111a22; border: 1px solid #1f2f40; height: 75vh; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                                <object data="https://ccdp.org.pe/wp-content/uploads/2024/03/Norma-Tecnica-del-Odontograma.pdf" type="application/pdf" width="100%" height="100%" style="border-radius: 15px;">
+                                    <iframe src="https://ccdp.org.pe/wp-content/uploads/2024/03/Norma-Tecnica-del-Odontograma.pdf" width="100%" height="100%" style="border: none; border-radius: 15px;">
+                                        <p class="text-white text-center mt-5">Su navegador no soporta la lectura de PDF en línea. <br><br> <a href="https://ccdp.org.pe/wp-content/uploads/2024/03/Norma-Tecnica-del-Odontograma.pdf" target="_blank" class="btn btn-warning rounded-pill px-4">Descargar PDF</a></p>
+                                    </iframe>
+                                </object>
+                            </div>
+                            
+                            <div class="ref-box mt-4">
+                                <h6 class="fw-bold" style="color: #4dabf7;">Bibliografía</h6>
+                                <ul class="mb-0 text-light" style="list-style-type: none; padding-left: 0; font-size: 0.85rem;">
+                                    <li>1. Ministerio de Salud (MINSA). Norma Técnica de Salud para la Gestión de la Historia Clínica en los Establecimientos de Salud (NTS N° 139-MINSA). Lima: MINSA; 2018.</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FICHA (VISTA DE IMPRESIÓN/LECTURA) -->
+    <div class="modal fade" id="modalFicha" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header d-print-none">
+                    <h4 class="modal-title font-weight-bold" style="font-family:'Quicksand', sans-serif;">Historia clínica</h4>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-5">
+                    
+                    <h5 class="section-title mt-0">I. Anamnesis</h5>
+                    <div class="row mb-3"><div class="col-md-12 mb-2"><span class="label-ficha">Operador:</span><span id="ficha-operador" class="text-ficha text-white fw-bold d-block"></span></div></div>
+                    
+                    <h6 class="fw-bold text-white mb-3 mt-4" style="border-bottom: 1px solid #1f2f40;">Datos de Filiación</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-3 mb-2"><span class="label-ficha">DNI:</span><span id="ficha-dni" class="text-ficha text-white d-block"></span></div>
+                        <div class="col-md-4 mb-2"><span class="label-ficha">Nombre:</span><span id="ficha-nombre" class="text-ficha text-white d-block"></span></div>
+                        <div class="col-md-2 mb-2"><span class="label-ficha">Edad:</span><span id="ficha-edad" class="text-ficha text-white d-block"></span></div>
+                        <div class="col-md-3 mb-2"><span class="label-ficha">Sexo:</span><span id="ficha-sexo" class="text-ficha text-white d-block"></span></div>
+                    </div>
+                    
+                    <h6 class="fw-bold text-white mb-3" style="border-bottom: 1px solid #1f2f40;">Consideraciones</h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2"><span class="label-ficha">Motivo Consulta:</span><span id="ficha-motivo" class="text-ficha text-white d-block"></span></div>
+                        <div class="col-md-6 mb-2"><span class="label-ficha">Alergias:</span><span id="ficha-alergias" class="text-ficha text-danger fw-bold d-block"></span></div>
+                    </div>
+
+                    <h5 class="section-title mt-4">II. Examen Clínico</h5>
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-2"><span class="label-ficha">Presión:</span><span id="ficha-presion" class="text-ficha text-white"></span></div>
+                        <div class="col-md-3 mb-2"><span class="label-ficha">Temp:</span><span id="ficha-temp" class="text-ficha text-white"></span></div>
+                        <div class="col-md-3 mb-2"><span class="label-ficha">Riesgo:</span><span id="ficha-riesgo" class="text-ficha text-white"></span></div>
+                        <div class="col-md-3 mb-2"><span class="label-ficha">IHO:</span><span id="ficha-higiene" class="text-ficha text-white"></span></div>
+                    </div>
+
+                    <h5 class="section-title">Odontogramas y Registros</h5>
+                    
+                    <div class="text-center mb-4 page-break">
+                        <span class="label-ficha d-block mb-2 fs-5">Odontograma I</span>
+                        <!-- Inyección de Fondo CSS para visualizar y poder imprimir el odontograma con el trazo guardado -->
+                        <img id="ficha-odonto1" class="img-fluid mb-2 border border-secondary rounded" style="display:block; margin:0 auto; background-color: #ffffff; background-image: url('https://i.pinimg.com/736x/da/e4/f8/dae4f8663839732a52b4790bab09e5b7.jpg'); background-size: 100% 100%; background-repeat: no-repeat;" alt="Odontograma 1">
+                        <div class="text-start p-2 rounded mb-1" style="background-color: #111a22;"><span class="label-ficha">Observaciones:</span><span id="f-obs1" class="text-ficha text-white"></span></div>
+                        <div class="text-start p-2 rounded" style="background-color: #111a22;"><span class="label-ficha">Especificaciones:</span><span id="f-esp1" class="text-ficha text-white"></span></div>
+                    </div>
+                    
+                    <div class="text-center mb-4 page-break">
+                        <span class="label-ficha d-block mb-2 fs-5">Odontograma II</span>
+                        <img id="ficha-odonto2" class="img-fluid mb-2 border border-secondary rounded" style="display:block; margin:0 auto; background-color: #ffffff; background-image: url('https://i.pinimg.com/736x/da/e4/f8/dae4f8663839732a52b4790bab09e5b7.jpg'); background-size: 100% 100%; background-repeat: no-repeat;" alt="Odontograma 2">
+                        <div class="text-start p-2 rounded mb-1" style="background-color: #111a22;"><span class="label-ficha">Observaciones:</span><span id="f-obs2" class="text-ficha text-white"></span></div>
+                        <div class="text-start p-2 rounded" style="background-color: #111a22;"><span class="label-ficha">Especificaciones:</span><span id="f-esp2" class="text-ficha text-white"></span></div>
+                    </div>
+
+                    <div class="text-center mb-5 page-break">
+                        <span class="label-ficha d-block mb-2 fs-5">Índice O'Leary</span>
+                        <img id="ficha-oleary" class="img-fluid mb-2 border border-secondary rounded" style="display:block; margin:0 auto; background-color: #ffffff; background-image: url('https://i.pinimg.com/736x/25/45/86/254586a76495ae7857f9f3d6706e0a39.jpg'); background-size: contain; background-position: center; background-repeat: no-repeat;" alt="O'Leary">
+                        <div class="text-start p-2 rounded mb-1" style="background-color: #111a22;"><span class="label-ficha">Observaciones:</span><span id="f-obs3" class="text-ficha text-white"></span></div>
+                        <div class="text-start p-2 rounded" style="background-color: #111a22;"><span class="label-ficha">Especificaciones:</span><span id="f-esp3" class="text-ficha text-white"></span></div>
+                    </div>
+
+                    <h5 class="section-title">Diagnóstico, Exámenes y Presupuesto</h5>
+                    
+                    <div class="mb-4">
+                        <span class="label-ficha">Archivos Adjuntos:</span>
+                        <div id="ficha-adjuntos" class="d-flex flex-wrap gap-2 mt-2"></div>
+                    </div>
+
+                    <div class="mb-4"><span class="label-ficha">Diagnóstico Principal:</span><span id="ficha-diagnostico" class="fw-bold text-white fs-5 text-ficha d-block"></span></div>
+                    <div class="mb-4">
+                        <span class="label-ficha">Plan de Tratamiento:</span>
+                        <div id="ficha-tratamiento" class="p-3 rounded text-white mt-1 text-ficha" style="background-color: #111a22; border: 1px solid #1f2f40;"></div>
+                    </div>
+                    
+                    <div class="p-3 rounded mt-4" style="background-color: #113026; border: 1px solid #20c997;">
+                        <span class="label-ficha text-white d-block mb-2">Procedimientos Seleccionados:</span>
+                        <div id="ficha-procedimientos-lista" class="text-white mb-3" style="font-size: 1.05rem;"></div>
+                        <hr style="border-color: #20c997;">
+                        <span class="label-ficha text-white d-inline">Costo Total: </span>
+                        <span id="ficha-presupuesto" class="fw-bold text-white fs-5 ms-2">S/ 0.00</span>
+                    </div>
+                    
+                    <div class="mt-5 border-top border-secondary pt-4 text-center page-break-inside-avoid">
+                        <span class="label-ficha d-block mb-3">Firma de Consentimiento del Paciente: <br> <span id="ficha-nombre-consentimiento" class="text-white fw-bold fs-4"></span></span>
+                        <img id="ficha-firma" class="img-fluid border border-secondary rounded" style="max-height: 120px; background-color: #0b121e; display: none;" alt="Firma">
+                    </div>
+
+                </div>
+                <div class="modal-footer d-print-none">
+                    <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-outline-warning rounded-pill px-4" id="btnModalEditar">Editar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" onclick="window.print()">Descargar / Imprimir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL IMPRIMIR CITA -->
+    <div class="modal fade" id="modalImprimirCita" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border: 2px solid #20c997;">
+                <div class="modal-header d-print-none">
+                    <h5 class="modal-title font-weight-bold" style="font-family:'Quicksand', sans-serif;">Imprimir Cita</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-5 text-center">
+                    <h3 class="fw-bold mb-4" style="color: #20c997; border-bottom: 2px dashed #1f2f40; padding-bottom: 15px;">Recordatorio</h3>
+                    <div class="text-start d-inline-block">
+                        <p class="fs-5 mb-3"><span class="label-ficha text-uppercase">Paciente:</span> <br> <span id="print-cita-paciente" class="fw-bold text-white fs-4"></span></p>
+                        <p class="fs-5 mb-3"><span class="label-ficha text-uppercase">Doctor:</span> <br> <span id="print-cita-doctor" class="fw-bold text-white fs-4"></span></p>
+                        <p class="fs-5 mb-3"><span class="label-ficha text-uppercase">Fecha Programada:</span> <br> <span id="print-cita-fecha" class="fw-bold text-white fs-4"></span></p>
+                        <p class="fs-5 mb-4"><span class="label-ficha text-uppercase">Hora Exacta:</span> <br> <span id="print-cita-hora" class="fw-bold text-white fs-4"></span></p>
+                    </div>
+                    <div class="p-3 rounded mt-3" style="background-color: #111a22; border: 1px solid #1f2f40;">
+                        <p class="mb-0 text-white" style="font-size: 0.95rem;">Por favor asista puntualmente. Su salud bucal es nuestra prioridad.</p>
+                    </div>
+                </div>
+                <div class="modal-footer d-print-none justify-content-center">
+                    <button type="button" class="btn btn-outline-light rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary rounded-pill px-4" onclick="window.print()">Descargar / Imprimir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS de Bootstrap -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // SIDEBAR Y TABS
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar'), ov = document.getElementById('sidebarOverlay');
+            if (window.innerWidth <= 992) { sb.classList.toggle('active'); ov.classList.toggle('active'); } 
+            else { sb.classList.toggle('collapsed'); }
+        }
+        document.querySelectorAll('#menuLateral .nav-link').forEach(link => {
+            link.addEventListener('click', () => { if (window.innerWidth <= 992) toggleSidebar(); });
+        });
+        function siguientePaso(tabId) { new bootstrap.Tab(document.querySelector(tabId)).show(); }
+
+        // INTERCEPTOR DE VALIDACIÓN: Fuerza al navegador a mostrar campos vacíos escondidos en otras pestañas
+        document.getElementById('formHistoria').addEventListener('invalid', function(e) {
+            e.preventDefault(); 
+            const invalidField = e.target;
+            const tabPane = invalidField.closest('.tab-pane');
+            if (tabPane) {
+                const tabId = tabPane.getAttribute('id');
+                const navLink = document.querySelector(`a[href="#${tabId}"]`);
+                if (navLink) {
+                    new bootstrap.Tab(navLink).show();
+                    setTimeout(() => {
+                        invalidField.focus();
+                        invalidField.style.boxShadow = "0 0 15px rgba(255, 107, 107, 0.8)";
+                        invalidField.style.borderColor = "#ff6b6b";
+                        setTimeout(() => {
+                            invalidField.style.boxShadow = "";
+                            invalidField.style.borderColor = "";
+                        }, 3000);
+                    }, 300);
+                }
+            }
+        }, true);
+
+        // CONSENTIMIENTO CONDICIONAL Y LÓGICA DE FIRMA
+        const canvasFirma = document.getElementById('canvasFirma');
+        const ctxFirma = canvasFirma.getContext('2d');
+        let dibujandoFirma = false;
+        let lapizActivo = false;
+
+        document.getElementById('aceptoConsentimiento').addEventListener('change', function() {
+            const input = document.getElementById('nombreConsentimiento');
+            const btnLapiz = document.getElementById('btnLapizFirma');
+            const btnBorrar = document.getElementById('btnBorrarFirma');
+            
+            input.disabled = !this.checked;
+            btnLapiz.disabled = !this.checked;
+            btnBorrar.disabled = !this.checked;
+            
+            if(!this.checked) {
+                input.value = '';
+                lapizActivo = false;
+                btnLapiz.classList.remove('btn-lapiz-activo');
+                canvasFirma.style.cursor = 'default';
+                limpiarFirma();
+            }
+        });
+
+        const btnLapizFirma = document.getElementById('btnLapizFirma');
+        btnLapizFirma.addEventListener('click', (e) => {
+            e.preventDefault(); 
+            lapizActivo = !lapizActivo;
+            if (lapizActivo) {
+                btnLapizFirma.classList.add('btn-lapiz-activo');
+                canvasFirma.style.cursor = 'crosshair';
+            } else {
+                btnLapizFirma.classList.remove('btn-lapiz-activo');
+                canvasFirma.style.cursor = 'default';
+            }
+        });
+
+        document.getElementById('btnBorrarFirma').addEventListener('click', (e) => {
+            e.preventDefault();
+            limpiarFirma();
+        });
+        
+        function limpiarFirma() { ctxFirma.clearRect(0, 0, canvasFirma.width, canvasFirma.height); }
+
+        const getPosFirma = (e) => {
+            const rect = canvasFirma.getBoundingClientRect();
+            const scaleX = canvasFirma.width / rect.width;
+            const scaleY = canvasFirma.height / rect.height;
+            let clientX = e.clientX !== undefined ? e.clientX : (e.touches ? e.touches[0].clientX : 0);
+            let clientY = e.clientY !== undefined ? e.clientY : (e.touches ? e.touches[0].clientY : 0);
+            return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+        };
+
+        const iniciarFirma = (e) => {
+            if (!lapizActivo) return;
+            if (e.cancelable) e.preventDefault();
+            dibujandoFirma = true;
+            const pos = getPosFirma(e);
+            ctxFirma.beginPath();
+            ctxFirma.moveTo(pos.x, pos.y);
+        };
+
+        const moverFirma = (e) => {
+            if (!dibujandoFirma || !lapizActivo) return;
+            if (e.cancelable) e.preventDefault();
+            const pos = getPosFirma(e);
+            ctxFirma.lineTo(pos.x, pos.y);
+            ctxFirma.strokeStyle = '#20c997'; 
+            ctxFirma.lineWidth = 3;
+            ctxFirma.lineCap = 'round'; 
+            ctxFirma.lineJoin = 'round'; 
+            ctxFirma.stroke();
+        };
+
+        const detenerFirma = () => { dibujandoFirma = false; };
+
+        canvasFirma.addEventListener('mousedown', iniciarFirma);
+        canvasFirma.addEventListener('mousemove', moverFirma);
+        canvasFirma.addEventListener('mouseup', detenerFirma);
+        canvasFirma.addEventListener('mouseleave', detenerFirma);
+        canvasFirma.addEventListener('touchstart', iniciarFirma, {passive: false});
+        canvasFirma.addEventListener('touchmove', moverFirma, {passive: false});
+        canvasFirma.addEventListener('touchend', detenerFirma);
+
+        // MANEJO DE ARCHIVOS ADJUNTOS CON VISTAS PREVIAS
+        let arrayArchivosTemporales = [];
+        
+        function procesarArchivos(e) {
+            const files = e.target.files;
+            for(let f of files) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    arrayArchivosTemporales.push({ name: f.name, data: ev.target.result, type: f.type });
+                    renderArchivosUI();
+                };
+                reader.readAsDataURL(f);
+            }
+        }
+
+        function renderArchivosUI() {
+            const container = document.getElementById('previewArchivos');
+            container.innerHTML = '';
+            arrayArchivosTemporales.forEach((a, i) => {
+                if(a.type.includes('image')) {
+                    container.innerHTML += `
+                    <div class="position-relative d-inline-block text-center m-2">
+                        <img src="${a.data}" alt="Vista previa" class="img-thumbnail border-secondary p-1" style="height: 120px; width: 120px; object-fit: cover; background-color: #0b121e;">
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="cursor:pointer; z-index: 10;" onclick="removeArchivo(${i})" title="Eliminar">X</span>
+                        <div class="text-truncate text-light mt-1" style="max-width: 120px; font-size: 0.85rem;" title="${a.name}">${a.name}</div>
+                    </div>`;
+                } else {
+                    container.innerHTML += `
+                    <div class="position-relative d-inline-block text-center m-2">
+                        <div class="d-flex align-items-center justify-content-center border border-secondary rounded" style="height: 120px; width: 120px; background-color: rgba(255,255,255,0.05);">
+                            <span style="font-size: 3rem;">📄</span>
+                        </div>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="cursor:pointer; z-index: 10;" onclick="removeArchivo(${i})" title="Eliminar">X</span>
+                        <div class="text-truncate text-light mt-1" style="max-width: 120px; font-size: 0.85rem;" title="${a.name}">${a.name}</div>
+                    </div>`;
+                }
+            });
+        }
+        function removeArchivo(i) { arrayArchivosTemporales.splice(i, 1); renderArchivosUI(); }
+
+        // SISTEMA DE PROCEDIMIENTOS
+        const catalogoProcedimientos = [
+            { id: 'cat1', nombre: 'Limpieza integral', sub: [{id:'p1', nombre: 'Básica', costo: 45}, {id:'p2', nombre: 'Completa', costo: 90}] },
+            { id: 'p3', nombre: 'Fluorización', costo: 50 },
+            { id: 'cat2', nombre: 'Exodoncia', sub: [{id:'p4', nombre: 'Anterior', costo: 65}, {id:'p5', nombre: 'Premolar', costo: 85}, {id:'p6', nombre: 'Molar', costo: 110}] },
+            { id: 'cat3', nombre: 'Exodoncia compleja', sub: [{id:'p7', nombre: 'Restos radiculares / Fracturada', costo: 180}, {id:'p8', nombre: 'Tercera molar Erupcionada', costo: 250}, {id:'p9', nombre: 'Tercera molar Semi-incluida / Impactada', costo: 350}] },
+            { id: 'p10', nombre: 'Blanqueamiento', costo: 270 },
+            { id: 'cat4', nombre: 'Restauración con resina', sub: [{id:'p11', nombre: 'Simple', costo: 60}, {id:'p12', nombre: 'Compuesta / Estética', costo: 90}] },
+            { id: 'cat5', nombre: 'Carillas', sub: [{id:'p13', nombre: 'Resina de alta estética', costo: 530}, {id:'p14', nombre: 'Porcelana / cerámica pura', costo: 1200}] },
+            { id: 'cat6', nombre: 'Endodoncia', sub: [{id:'p15', nombre: 'Monorradicular', costo: 225}, {id:'p16', nombre: 'Birradicular', costo: 320}, {id:'p17', nombre: 'Multirradicular', costo: 450}] },
+            { id: 'cat7', nombre: 'Corona', sub: [{id:'p18', nombre: 'Provisional', costo: 150}, {id:'p19', nombre: 'Metal-porcelana', costo: 525}, {id:'p20', nombre: 'Estética / Zirconio', costo: 950}] },
+            { id: 'cat8', nombre: 'Prótesis parcial removible', sub: [{id:'p21', nombre: 'Acrílica', costo: 535}, {id:'p22', nombre: 'Metálica', costo: 750}, {id:'p23', nombre: 'Flexible', costo: 900}] },
+            { id: 'cat9', nombre: 'Prótesis completa', sub: [{id:'p24', nombre: 'Superior o inferior', costo: 900}, {id:'p25', nombre: 'Bimaxilar', costo: 1700}] },
+            { id: 'p26', nombre: 'Implante dental', costo: 1850 }
+        ];
+
+        function renderCatalogo() {
+            const container = document.getElementById('listaProcedimientos');
+            container.innerHTML = '';
+            catalogoProcedimientos.forEach(p => {
+                if (p.sub) {
+                    let subHtml = p.sub.map(s => `
+                        <div class="form-check text-start d-flex align-items-center mb-2">
+                            <input class="form-check-input proc-checkbox me-3" type="checkbox" value="${s.costo}" data-nombre="${p.nombre} - ${s.nombre}" data-subnombre="${s.nombre}" data-parent="${p.id}" id="${s.id}" style="transform: scale(1.3);" onchange="actualizarCategoria('${p.id}')">
+                            <label class="form-check-label text-light w-100 d-flex justify-content-between" for="${s.id}" style="cursor:pointer; font-size: 1.05rem;">
+                                <span>${s.nombre}</span> <span class="fw-bold" style="color: #4dabf7;">S/ ${s.costo.toFixed(2)}</span>
+                            </label>
+                        </div>
+                    `).join('');
+
+                    container.innerHTML += `
+                    <div class="col-md-12 mb-3 border-bottom border-secondary pb-2">
+                        <div class="d-flex justify-content-between align-items-center px-2 py-2 rounded" style="cursor:pointer; background: rgba(255,255,255,0.05);" onclick="toggleSub('${p.id}')">
+                            <span class="fw-bold" id="label-${p.id}" data-title="${p.nombre}" style="font-size: 1.1rem; color:#ffffff;">${p.nombre}</span>
+                            <span id="${p.id}-arrow" class="text-white fs-6">▼</span>
+                        </div>
+                        <div id="sub-${p.id}" class="d-none mt-3 ps-4 border-start border-info">
+                            ${subHtml}
+                        </div>
+                    </div>`;
+                } else {
+                    container.innerHTML += `
+                    <div class="col-md-12 mb-3 border-bottom border-secondary pb-2">
+                        <div class="form-check text-start d-flex align-items-center px-2 py-2 rounded" style="background: rgba(255,255,255,0.05);">
+                            <input class="form-check-input proc-checkbox me-3 ms-1" type="checkbox" value="${p.costo}" data-nombre="${p.nombre}" id="${p.id}" style="transform: scale(1.3);">
+                            <label class="form-check-label text-white w-100 d-flex justify-content-between fw-bold" for="${p.id}" style="font-size: 1.1rem; cursor:pointer;">
+                                <span>${p.nombre}</span> <span style="color: #20c997;">S/ ${p.costo.toFixed(2)}</span>
+                            </label>
+                        </div>
+                    </div>`;
+                }
+            });
+        }
+
+        window.toggleSub = function(catId) {
+            const div = document.getElementById('sub-' + catId);
+            const arrow = document.getElementById(catId + '-arrow');
+            if(div.classList.contains('d-none')) {
+                div.classList.remove('d-none');
+                arrow.textContent = '▲';
+            } else {
+                div.classList.add('d-none');
+                arrow.textContent = '▼';
+            }
+        };
+
+        window.actualizarCategoria = function(catId) {
+            const container = document.getElementById('sub-' + catId);
+            const checkboxes = container.querySelectorAll('.proc-checkbox:checked');
+            const mainLabel = document.getElementById('label-' + catId);
+            const title = mainLabel.getAttribute('data-title');
+            
+            if(checkboxes.length > 0) {
+                let arr = [];
+                checkboxes.forEach(cb => {
+                    arr.push(`${cb.getAttribute('data-subnombre')} (S/ ${parseFloat(cb.value).toFixed(2)})`);
+                });
+                mainLabel.innerHTML = title + " <span style='color:#20c997; font-size:0.95rem; margin-left:10px;'>➜ " + arr.join(', ') + "</span>";
+            } else {
+                mainLabel.innerHTML = title;
+            }
+        };
+
+        function toggleProcedimientos() { document.getElementById('panelProcedimientos').classList.toggle('d-none'); }
+
+        let procedimientosSeleccionados = [];
+        function aceptarProcedimientos() {
+            procedimientosSeleccionados = [];
+            let total = 0;
+            document.querySelectorAll('.proc-checkbox:checked').forEach(cb => {
+                let costo = parseFloat(cb.value);
+                let nombre = cb.getAttribute('data-nombre');
+                procedimientosSeleccionados.push({nombre, costo});
+                total += costo;
+            });
+            
+            document.getElementById('panelProcedimientos').classList.add('d-none');
+            
+            if(procedimientosSeleccionados.length > 0) {
+                document.getElementById('resumenProcedimientos').classList.remove('d-none');
+                const lista = document.getElementById('listaSeleccionados');
+                lista.innerHTML = '';
+                procedimientosSeleccionados.forEach(p => {
+                    lista.innerHTML += `<li class="d-flex justify-content-between mb-2"><span>• ${p.nombre}</span> <span>S/ ${p.costo.toFixed(2)}</span></li>`;
+                });
+                document.getElementById('sumaTotalCostos').textContent = `S/ ${total.toFixed(2)}`;
+                document.getElementById('presupuestoTotal').value = total.toFixed(2);
+            } else {
+                document.getElementById('resumenProcedimientos').classList.add('d-none');
+                document.getElementById('presupuestoTotal').value = "0.00";
+            }
+        }
+
+        // MANEJO DE MULTIPLES CANVAS (SUAVIZADO)
+        const canvases = {
+            canvas1: { el: document.getElementById('canvas1'), ctx: document.getElementById('canvas1').getContext('2d'), wrapper: document.getElementById('wrapper1'), zoom: 1, tool: 'red', action: 'dibujar', isDrawing: false, isDragging: false, startX:0, startY:0, sLeft:0, sTop:0 },
+            canvas2: { el: document.getElementById('canvas2'), ctx: document.getElementById('canvas2').getContext('2d'), wrapper: document.getElementById('wrapper2'), zoom: 1, tool: 'red', action: 'dibujar', isDrawing: false, isDragging: false, startX:0, startY:0, sLeft:0, sTop:0 },
+            canvas3: { el: document.getElementById('canvas3'), ctx: document.getElementById('canvas3').getContext('2d'), wrapper: document.getElementById('wrapper3'), zoom: 1, tool: 'red', action: 'dibujar', isDrawing: false, isDragging: false, startX:0, startY:0, sLeft:0, sTop:0 }
+        };
+
+        document.querySelectorAll('button[data-bs-toggle="tab"]').forEach(tab => { tab.addEventListener('shown.bs.tab', () => {}); });
+
+        document.querySelectorAll('.tool-color').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const cvId = e.currentTarget.getAttribute('data-canvas');
+                canvases[cvId].tool = e.currentTarget.getAttribute('data-color');
+                canvases[cvId].action = 'dibujar';
+                canvases[cvId].wrapper.classList.remove('mano-mode', 'texto-mode');
+            });
+        });
+
+        document.querySelectorAll('.tool-action').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const cvId = e.currentTarget.getAttribute('data-canvas');
+                const action = e.currentTarget.getAttribute('data-action');
+                canvases[cvId].action = action;
+                canvases[cvId].wrapper.classList.remove('mano-mode', 'texto-mode');
+                if(action === 'mano') canvases[cvId].wrapper.classList.add('mano-mode');
+                if(action === 'text') canvases[cvId].wrapper.classList.add('texto-mode');
+            });
+        });
+
+        function applyZoom(cvId, factor, isReset) {
+            let cv = canvases[cvId];
+            if (!cv) return;
+            let oldZoom = cv.zoom;
+            if (isReset) cv.zoom = 1; else cv.zoom *= factor;
+            if (cv.zoom > 3) cv.zoom = 3; if (cv.zoom < 0.5) cv.zoom = 0.5;
+            let scaleRatio = cv.zoom / oldZoom;
+            let cx = cv.wrapper.scrollLeft + (cv.wrapper.clientWidth / 2);
+            let cy = cv.wrapper.scrollTop + (cv.wrapper.clientHeight / 2);
+            cv.el.style.width = (900 * cv.zoom) + 'px';
+            cv.el.style.height = (450 * cv.zoom) + 'px';
+            if (isReset) { cv.wrapper.scrollLeft = 0; cv.wrapper.scrollTop = 0; } else {
+                cv.wrapper.scrollLeft = (cx * scaleRatio) - (cv.wrapper.clientWidth / 2);
+                cv.wrapper.scrollTop = (cy * scaleRatio) - (cv.wrapper.clientHeight / 2);
+            }
+        }
+        
+        document.querySelectorAll('.zoom-in').forEach(btn => btn.addEventListener('click', e => applyZoom(e.currentTarget.dataset.canvas, 1.2, false)));
+        document.querySelectorAll('.zoom-out').forEach(btn => btn.addEventListener('click', e => applyZoom(e.currentTarget.dataset.canvas, 0.8, false)));
+        document.querySelectorAll('.zoom-reset').forEach(btn => btn.addEventListener('click', e => applyZoom(e.currentTarget.dataset.canvas, 1, true)));
+        
+        document.querySelectorAll('.clear-canvas').forEach(btn => btn.addEventListener('click', e => {
+            let c = canvases[e.currentTarget.dataset.canvas]; 
+            if (c) c.ctx.clearRect(0, 0, c.el.width, c.el.height);
+        }));
+
+        Object.keys(canvases).forEach(key => {
+            let cv = canvases[key];
+            const getPos = (e) => {
+                const rect = cv.el.getBoundingClientRect();
+                const scaleX = cv.el.width / rect.width;
+                const scaleY = cv.el.height / rect.height;
+                let clientX = e.clientX !== undefined ? e.clientX : (e.touches ? e.touches[0].clientX : 0);
+                let clientY = e.clientY !== undefined ? e.clientY : (e.touches ? e.touches[0].clientY : 0);
+                return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+            };
+            const down = (e) => {
+                if (cv.action === 'mano') { cv.isDragging = true; let pageX = e.pageX !== undefined ? e.pageX : (e.touches ? e.touches[0].pageX : 0); let pageY = e.pageY !== undefined ? e.pageY : (e.touches ? e.touches[0].pageY : 0); cv.startX = pageX - cv.wrapper.offsetLeft; cv.startY = pageY - cv.wrapper.offsetTop; cv.sLeft = cv.wrapper.scrollLeft; cv.sTop = cv.wrapper.scrollTop; return; }
+                const pos = getPos(e);
+                if (cv.action === 'text') { const texto = prompt("Ingrese el texto aquí:"); if (texto) { cv.ctx.font = "bold 20px Arial"; cv.ctx.fillStyle = (cv.tool === 'red' || cv.tool === 'blue' || cv.tool === 'black') ? cv.tool : 'black'; cv.ctx.fillText(texto, pos.x, pos.y); } const activeColor = document.querySelector(`#tools-${key.replace('canvas','odonto')} .tool-color:checked`); if (activeColor) activeColor.click(); return; }
+                if (e.cancelable) e.preventDefault(); cv.isDrawing = true; cv.ctx.beginPath(); cv.ctx.moveTo(pos.x, pos.y);
+            };
+            const move = (e) => {
+                if (cv.action === 'mano' && cv.isDragging) { if (e.cancelable) e.preventDefault(); let pageX = e.pageX !== undefined ? e.pageX : (e.touches ? e.touches[0].pageX : 0); let pageY = e.pageY !== undefined ? e.pageY : (e.touches ? e.touches[0].pageY : 0); const x = pageX - cv.wrapper.offsetLeft; const y = pageY - cv.wrapper.offsetTop; cv.wrapper.scrollLeft = cv.sLeft - (x - cv.startX) * 1.5; cv.wrapper.scrollTop = cv.sTop - (y - cv.startY) * 1.5; return; }
+                if (!cv.isDrawing) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                cv.ctx.lineTo(pos.x, pos.y);
+                cv.ctx.strokeStyle = cv.tool;
+                cv.ctx.lineWidth = 3;
+                cv.ctx.lineCap = 'round'; 
+                cv.ctx.lineJoin = 'round'; 
+                cv.ctx.stroke();
+            };
+            const up = () => { cv.isDrawing = false; cv.isDragging = false; };
+            cv.wrapper.addEventListener('mousedown', down); cv.wrapper.addEventListener('mousemove', move); cv.wrapper.addEventListener('mouseup', up); cv.wrapper.addEventListener('mouseleave', up); cv.wrapper.addEventListener('touchstart', down, {passive: false}); cv.wrapper.addEventListener('touchmove', move, {passive: false}); cv.wrapper.addEventListener('touchend', up);
+        });
+
+        // GUARDAR HISTORIA CLÍNICA
+        document.getElementById('formHistoria').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const paciente = {
+                operador: document.getElementById('operador').value, dni: document.getElementById('dni').value, nombre: document.getElementById('nombre').value,
+                edad: document.getElementById('edad').value, sexo: document.getElementById('sexo').value,
+                motivo: document.getElementById('motivo').value, alergias: document.getElementById('alergias').value,
+                presion: document.getElementById('presion').value, temp: document.getElementById('temp').value,
+                riesgo: document.getElementById('riesgo').value, higiene: document.getElementById('higiene').value,
+                diagnostico: document.getElementById('diagnostico').value, tratamiento: document.getElementById('tratamiento').value,
+                procedimientos: procedimientosSeleccionados,
+                presupuesto: document.getElementById('presupuestoTotal').value || "0.00",
+                adjuntos: arrayArchivosTemporales,
+                img1: canvases.canvas1.el.toDataURL('image/png'), obs1: document.getElementById('obsOdonto1').value, esp1: document.getElementById('espOdonto1').value,
+                img2: canvases.canvas2.el.toDataURL('image/png'), obs2: document.getElementById('obsOdonto2').value, esp2: document.getElementById('espOdonto2').value,
+                img3: canvases.canvas3.el.toDataURL('image/png'), obs3: document.getElementById('obsOLeary').value, esp3: document.getElementById('espOLeary').value,
+                lugarNac: document.getElementById('lugarNac').value, raza: document.getElementById('raza').value, estadoCivil: document.getElementById('estadoCivil').value,
+                gradoInstruccion: document.getElementById('gradoInstruccion').value, profesion: document.getElementById('profesion').value, ocupacion: document.getElementById('ocupacion').value,
+                correo: document.getElementById('correo').value, telefono: document.getElementById('telefono').value, domicilio: document.getElementById('domicilio').value,
+                emNombre: document.getElementById('emNombre').value, emParentesco: document.getElementById('emParentesco').value, emTelefono: document.getElementById('emTelefono').value,
+                emDomicilio: document.getElementById('emDomicilio').value, enfermedad: document.getElementById('enfermedad').value, antecedentes: document.getElementById('antecedentes').value,
+                peso: document.getElementById('peso').value, talla: document.getElementById('talla').value, pulso: document.getElementById('pulso').value, tejidos: document.getElementById('tejidos').value,
+                examenes: document.getElementById('examenes').value, consentimiento: document.getElementById('nombreConsentimiento').value,
+                firma: canvasFirma.toDataURL('image/png')
+            };
+
+            let pacientes = JSON.parse(localStorage.getItem('pacientesBD')) || [];
+            let editIndex = parseInt(document.getElementById('editIndex').value);
+            
+            try {
+                if(editIndex >= 0) { pacientes[editIndex] = paciente; } else { pacientes.push(paciente); }
+                localStorage.setItem('pacientesBD', JSON.stringify(pacientes));
+                alert('Historia Guardada Correctamente');
+            } catch (error) { alert('Error al guardar: Base de datos llena.'); return; }
+            
+            this.reset(); arrayArchivosTemporales = []; procedimientosSeleccionados = []; renderArchivosUI();
+            document.querySelectorAll('.proc-checkbox').forEach(cb => cb.checked = false);
+            catalogoProcedimientos.forEach(p => { if(p.sub) { document.getElementById('label-'+p.id).innerHTML = p.nombre; document.getElementById(p.id+'-arrow').textContent = '▼'; } });
+            document.getElementById('resumenProcedimientos').classList.add('d-none'); document.getElementById('panelProcedimientos').classList.add('d-none');
+            document.getElementById('presupuestoTotal').value = "0.00"; document.getElementById('editIndex').value = "-1";
+            document.getElementById('aceptoConsentimiento').checked = false; document.getElementById('nombreConsentimiento').disabled = true;
+            document.getElementById('btnLapizFirma').disabled = true; document.getElementById('btnBorrarFirma').disabled = true;
+            lapizActivo = false; document.getElementById('btnLapizFirma').classList.remove('btn-lapiz-activo'); canvasFirma.style.cursor = 'default'; limpiarFirma();
+            Object.keys(canvases).forEach(k => canvases[k].ctx.clearRect(0,0,canvases[k].el.width, canvases[k].el.height));
+            cargarTabla(); new bootstrap.Tab(document.querySelector('#tab-pacientes')).show();
+        });
+
+        // TABLA BASE DE DATOS
+        function cargarTabla() {
+            const pacientes = JSON.parse(localStorage.getItem('pacientesBD')) || [];
+            const tbody = document.getElementById('tabla-pacientes');
+            tbody.innerHTML = pacientes.length === 0 ? '<tr><td colspan="5" class="text-white py-4">Sin registros</td></tr>' : ''; 
+            pacientes.forEach((p, index) => {
+                const diagResumen = p.diagnostico ? p.diagnostico : "Sin datos";
+                const resumenMotivo = (p.motivo && p.motivo !== "Sin datos") ? (p.motivo.length > 30 ? p.motivo.substring(0, 30) + '...' : p.motivo) : "Sin datos";
+                const fila = `<tr class="fila-paciente" onclick="abrirFicha(${index})" style="cursor:pointer;" title="Ver ficha">
+                    <td style="color: #20c997; font-weight:700;">#${String(index + 1).padStart(3, '0')}</td>
+                    <td style="font-weight:700;">${p.nombre}</td>
+                    <td>${p.dni}</td><td>${resumenMotivo}</td><td>${diagResumen}</td>
+                </tr>`;
+                tbody.innerHTML += fila;
+            });
+        }
+
+        // VER FICHA / IMPRIMIR
+        function abrirFicha(i) {
+            const p = JSON.parse(localStorage.getItem('pacientesBD'))[i];
+            document.getElementById('ficha-operador').textContent = p.operador || '-'; document.getElementById('ficha-dni').textContent = p.dni || '-';
+            document.getElementById('ficha-nombre').textContent = p.nombre || '-'; document.getElementById('ficha-edad').textContent = p.edad || '-';
+            document.getElementById('ficha-sexo').textContent = p.sexo || '-'; document.getElementById('ficha-motivo').textContent = p.motivo || '-';
+            document.getElementById('ficha-alergias').textContent = p.alergias || 'Ninguna'; document.getElementById('ficha-presion').textContent = p.presion || '-';
+            document.getElementById('ficha-temp').textContent = p.temp || '-'; document.getElementById('ficha-riesgo').textContent = p.riesgo || '-';
+            document.getElementById('ficha-higiene').textContent = p.higiene || '-'; document.getElementById('ficha-diagnostico').textContent = p.diagnostico || '-';
+            document.getElementById('ficha-tratamiento').textContent = p.tratamiento || '-';
+            
+            let p_list = "";
+            if(p.procedimientos && p.procedimientos.length > 0) {
+                p.procedimientos.forEach(proc => p_list += `<div>• ${proc.nombre} (S/ ${proc.costo.toFixed(2)})</div>`);
+            } else { p_list = "Ninguno registrado"; }
+            document.getElementById('ficha-procedimientos-lista').innerHTML = p_list;
+            document.getElementById('ficha-presupuesto').textContent = 'S/ ' + (p.presupuesto || '0.00');
+            
+            // Carga de imágenes en modal con visibilidad forzada
+            const imgIds = ['ficha-odonto1', 'ficha-odonto2', 'ficha-oleary'];
+            const imgData = [p.img1, p.img2, p.img3];
+            imgIds.forEach((id, idx) => {
+                const imgEl = document.getElementById(id);
+                if (imgData[idx]) {
+                    imgEl.src = imgData[idx];
+                    imgEl.style.display = 'block'; 
+                } else {
+                    imgEl.style.display = 'none';
+                }
+            });
+
+            document.getElementById('f-obs1').textContent = p.obs1; document.getElementById('f-esp1').textContent = p.esp1;
+            document.getElementById('f-obs2').textContent = p.obs2; document.getElementById('f-esp2').textContent = p.esp2;
+            document.getElementById('f-obs3').textContent = p.obs3; document.getElementById('f-esp3').textContent = p.esp3;
+            
+            const cAdjuntos = document.getElementById('ficha-adjuntos');
+            cAdjuntos.innerHTML = '';
+            if(p.adjuntos && p.adjuntos.length > 0) {
+                p.adjuntos.forEach(a => {
+                    if(a.type.includes('image')) { cAdjuntos.innerHTML += `<a href="${a.data}" target="_blank"><img src="${a.data}" height="80" class="adjunto-img rounded shadow-sm"></a>`; } 
+                    else { cAdjuntos.innerHTML += `<div class="badge bg-secondary p-2 m-1">📄 ${a.name.substring(0,15)}...</div>`; }
+                });
+            } else { cAdjuntos.innerHTML = '<span class="text-secondary">Sin archivos adjuntos</span>'; }
+
+            document.getElementById('ficha-nombre-consentimiento').textContent = p.consentimiento || 'No registrado';
+            const imgFirmaFinal = document.getElementById('ficha-firma');
+            if(p.firma) {
+                imgFirmaFinal.src = p.firma;
+                imgFirmaFinal.style.display = 'inline-block';
+            } else {
+                imgFirmaFinal.style.display = 'none';
+            }
+
+            document.getElementById('btnModalEditar').setAttribute('onclick', 'cerrarYEditar(' + i + ')');
+            new bootstrap.Modal(document.getElementById('modalFicha')).show();
+        }
+
+        function cerrarYEditar(i) {
+            const modalEl = document.getElementById('modalFicha');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if(modal) modal.hide();
+            setTimeout(() => { editarFicha(i); }, 300);
+        }
+
+        // EDITAR FICHA
+        function editarFicha(i) {
+            const p = JSON.parse(localStorage.getItem('pacientesBD'))[i];
+            document.getElementById('editIndex').value = i;
+            
+            document.getElementById('operador').value = p.operador || ''; document.getElementById('dni').value = p.dni || '';
+            document.getElementById('nombre').value = p.nombre || ''; document.getElementById('edad').value = p.edad || '';
+            document.getElementById('sexo').value = p.sexo || ''; document.getElementById('motivo').value = p.motivo || '';
+            document.getElementById('alergias').value = p.alergias || ''; document.getElementById('presion').value = p.presion || '';
+            document.getElementById('temp').value = p.temp || ''; document.getElementById('riesgo').value = p.riesgo || '';
+            document.getElementById('higiene').value = p.higiene || ''; document.getElementById('diagnostico').value = p.diagnostico || '';
+            document.getElementById('tratamiento').value = p.tratamiento || '';
+            
+            // Adjuntos y Procedimientos
+            arrayArchivosTemporales = p.adjuntos || [];
+            renderArchivosUI();
+            
+            procedimientosSeleccionados = p.procedimientos || [];
+            document.querySelectorAll('.proc-checkbox').forEach(cb => cb.checked = false);
+            if(procedimientosSeleccionados.length > 0) {
+                procedimientosSeleccionados.forEach(proc => {
+                    let checks = document.querySelectorAll('.proc-checkbox');
+                    checks.forEach(c => { 
+                        if(c.getAttribute('data-nombre') === proc.nombre) {
+                            c.checked = true;
+                            if(c.getAttribute('data-parent')) actualizarCategoria(c.getAttribute('data-parent'));
+                        }
+                    });
+                });
+            }
+            aceptarProcedimientos();
+            
+            document.getElementById('obsOdonto1').value = p.obs1 || ''; document.getElementById('espOdonto1').value = p.esp1 || '';
+            document.getElementById('obsOdonto2').value = p.obs2 || ''; document.getElementById('espOdonto2').value = p.esp2 || '';
+            document.getElementById('obsOLeary').value = p.obs3 || ''; document.getElementById('espOLeary').value = p.esp3 || '';
+            document.getElementById('tejidos').value = p.tejidos || ''; document.getElementById('examenes').value = p.examenes || '';
+            
+            const extras = ['lugarNac','raza','estadoCivil','gradoInstruccion','profesion','ocupacion','correo','telefono','domicilio','emNombre','emParentesco','emTelefono','emDomicilio','enfermedad','antecedentes','peso','talla','pulso'];
+            extras.forEach(id => { if(document.getElementById(id)) document.getElementById(id).value = p[id] || ''; });
+            
+            if(p.consentimiento) {
+                document.getElementById('aceptoConsentimiento').checked = true;
+                document.getElementById('nombreConsentimiento').disabled = false;
+                document.getElementById('btnLapizFirma').disabled = false;
+                document.getElementById('btnBorrarFirma').disabled = false;
+                document.getElementById('nombreConsentimiento').value = p.consentimiento;
+            }
+            
+            limpiarFirma();
+            if(p.firma) {
+                let imgFirma = new Image();
+                imgFirma.onload = () => { ctxFirma.drawImage(imgFirma, 0, 0); };
+                imgFirma.src = p.firma;
+            }
+
+            const loadImg = (cv, dataUrl) => {
+                if(dataUrl) {
+                    let img = new Image();
+                    img.onload = () => { cv.ctx.clearRect(0,0,cv.el.width,cv.el.height); cv.ctx.drawImage(img,0,0); };
+                    img.src = dataUrl;
+                }
+            };
+            loadImg(canvases.canvas1, p.img1); loadImg(canvases.canvas2, p.img2); loadImg(canvases.canvas3, p.img3);
+
+            new bootstrap.Tab(document.querySelector('#tab-anamnesis')).show();
+        }
+
+        function borrarTodosLosDatos() {
+            if(confirm('¿Borrar TODA la base de datos de pacientes?')) { localStorage.removeItem('pacientesBD'); cargarTabla(); }
+        }
+
+        window.onload = () => { renderCatalogo(); cargarTabla(); cargarCitas(); };
+    </script>
+</body>
+</html>
